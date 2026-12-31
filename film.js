@@ -1,25 +1,28 @@
 // Astra V1 : le défilement est un film. Chaque image a été calculée à l'avance en lancer de rayons ;
 // la page choisit la bonne, dessine les étiquettes et l'air par-dessus, et fait tourner le jeu sur la télé.
-import { creerGlisse } from './glisse.js';
 import { creerJeu, ETAPES } from './jeu.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, etroit = matchMedia('(max-aspect-ratio:1/1)');
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], racine = document.documentElement;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
-const toile = $('#film'), g = toile.getContext('2d'), fondGl = $('#glisse'), glisse = (() => { try { return typeof DecompressionStream === 'undefined' ? null : creerGlisse(fondGl); } catch { return null; } })();
+const toile = $('#film'), g = toile.getContext('2d');
 const COUL = ['#c23a1a', '#f0702a', '#f6b04a', '#f3e6cc'], NOIR = '#0b0706';
 const D = await fetch('film.json').then(r => r.json());   // chaînes d'images, caméras, points d'accroche
 
 // ---------- Les images : lues et décodées à part (images.js). On garde prêtes celles qui entourent la lecture
 let W = 1, H = 1, petit = false, F = 'd', dirty = 10, ici = 0, sens = 1, suite = [], rangDe = {}, tic = 0, enCours = 0, fond = 0;
 const reserve = new Map(), eco = navigator.connection?.saveData;   // nom → { bmp, etat : 0 absente, 1 demandée, 2 prête, 9 introuvable }
+// ---------- Qualité : trois niveaux, tous faits de vraies images. 0 haute, 1 moyenne, 2 légère
+const N_ = navigator, coeurs = N_.hardwareConcurrency || 4, memoire = N_.deviceMemory || 8, reseau = N_.connection?.effectiveType || '4g', force = new URLSearchParams(location.search).get('q');
+let niveau = force ? { haute: 0, moyenne: 1, legere: 2 }[force] ?? 0 : eco || /2g/.test(reseau) || coeurs <= 2 || memoire <= 2 ? 2 : reseau === '3g' || (memoire <= 4 && coeurs <= 4) ? 1 : 0, decodage = 0;
+const FIN = [{ m: 3, d: 2 }, { m: 2.25, d: 1.5 }, { m: 1.6, d: 1 }], saut = n => niveau === 0 ? 1 : niveau === 1 ? (n >= 32 ? 2 : 1) : Math.max(1, Math.round(n / 16)); // une image sur combien
 const image = u => { let q = reserve.get(u); if (!q) reserve.set(u, q = { bmp: null, etat: 0, vu: -999, rate: 0 }); return q; };
 const attend = new Map(); let ouvrier = null, demandeN = 0, fil = Promise.resolve();
 const base = new URL('.', import.meta.url).href;
 try { ouvrier = new Worker(new URL('images.js', import.meta.url), { type: 'module' }); } catch { }
 const secours = () => { if (!ouvrier) return; ouvrier.terminate(); ouvrier = null; for (const f of attend.values()) f(undefined); attend.clear(); };
-if (ouvrier) { ouvrier.onmessage = ({ data: [id, r] }) => { const f = attend.get(id); attend.delete(id); f?.(r); }; ouvrier.onerror = secours; }
-const direct = async (u, seul) => { const { lire, geste } = await import('./images.js'); if (u.includes('*')) return geste(u); const b = await lire(u); return seul ? 1 : (fil = fil.then(() => createImageBitmap(b), () => createImageBitmap(b))); };
+if (ouvrier) { ouvrier.onmessage = ({ data: [id, r, ms] }) => { if (ms) decodage = decodage ? decodage * .9 + ms * .1 : ms; const f = attend.get(id); attend.delete(id); f?.(r); }; ouvrier.onerror = secours; }
+const direct = async (u, seul) => { const { lire } = await import('./images.js'); const b = await lire(u); return seul ? 1 : (fil = fil.then(() => createImageBitmap(b), () => createImageBitmap(b))); };
 async function demande(u, seul) { // sans ouvrier, une image à la fois sur le fil principal
   if (ouvrier) { const r = await new Promise(f => { attend.set(++demandeN, f); ouvrier.postMessage([demandeN, u, seul]); }); if (r !== undefined) return r; }
   return direct(u, seul).catch(() => null);
@@ -31,17 +34,17 @@ async function charge(u) {
 }
 function decode(u) { const q = image(u); q.vu = tic; return q.bmp; }
 function pompe() { // d'abord ce que l'écran réclame, puis ce qui vient dans le sens de la lecture ; le reste est seulement téléchargé
-  const max = ouvrier ? 6 : 1; if (enCours >= max) return; let best = null, bd = 1e9; const loin = petit ? 16 : 18;
-  for (const u of suite) { const q = reserve.get(u.u); if (q?.etat) continue; const e = (u.i - ici) * sens, d = q && q.vu >= tic - 1 ? Math.abs(e) * .01 : u.plus ? (Math.abs(e) < 5 ? Math.abs(e) : 1e9) : e >= 0 ? (e <= loin ? e : 1e9) : (-e <= loin / 2 ? -e * 2 : 1e9); if (d < bd) { bd = d; best = u.u; } }
+  const max = ouvrier ? 6 : 1; if (enCours >= max) return; let best = null, bd = 1e9; const loin = petit ? 24 : 24;
+  for (const u of suite) { const q = reserve.get(u.u); if (q?.etat || (u.k && u.k % saut(u.n))) continue; const e = (u.i - ici) * sens, d = q && q.vu >= tic - 1 ? Math.abs(e) * .01 : u.plus ? (Math.abs(e) < 5 ? Math.abs(e) : 1e9) : e >= 0 ? (e <= loin ? e : 1e9) : (-e <= loin / 2 ? -e * 2 : 1e9); if (d < bd) { bd = d; best = u.u; } }
   if (best) { charge(best); if (enCours < max) pompe(); return; }
-  if (fond >= (ouvrier ? 4 : 1)) return; let loinD = 1e9, v = null; for (const u of suite) { if (u.lu || !u.tete) continue; const e = Math.abs(u.i - ici); if (eco && e > 40) continue; if (e < loinD) { loinD = e; v = u; } }
+  if (fond >= (ouvrier ? 4 : 1)) return; let loinD = 1e9, v = null; for (const u of suite) { if (u.lu || !u.tete) continue; const e = Math.abs(u.i - ici); if ((eco || niveau === 2) && e > 40) continue; if (e < loinD) { loinD = e; v = u; } }
   if (v) { const f = F; fond++; v.lu = 1; demande(base + F + '/' + v.u, 1).then(() => { if (f === F) fond--; pompe(); }); if (fond < 4) pompe(); }
 }
-function menage() { const n = petit ? 17 : 26, pres = new Set(suite.filter(u => Math.abs(u.i - ici) <= (u.plus ? 5 : n)).map(u => u.u)); for (const [k, q] of reserve) if (q.bmp && tic - q.vu > 90 && !pres.has(k)) { q.bmp.close?.(); q.bmp = null; q.etat = 0; } }
+function menage() { const n = petit ? 26 : 26, pres = new Set(suite.filter(u => Math.abs(u.i - ici) <= (u.plus ? 5 : n)).map(u => u.u)); for (const [k, q] of reserve) if (q.bmp && tic - q.vu > 90 && !pres.has(k)) { q.bmp.close?.(); q.bmp = null; q.etat = 0; } }
 const NB = a => D.pas?.[F]?.[a] ?? D.n[F], nom = (a, i) => i ? `${a}-${String(i).padStart(2, '0')}` : a;
 function choisirJeu() { // ordinateur en paysage, mobile en portrait
-  const f = etroit.matches ? 'm' : 'd'; petit = f === 'm'; if (f === F && suite.length) return; F = f; for (const q of reserve.values()) q.bmp?.close?.(); reserve.clear(); glisse?.vide(); suite = []; fond = 0; rangDe = {}; let i = 0;
-  for (const ch of D.chaines) ch.forEach((a, j) => { const n = NB(a); suite.push({ u: a, i, stop: 1, tete: 1 }); rangDe[a] = i++; if (j < ch.length - 1) for (let k = 1; k < n; k++) { const u = nom(a, k); suite.push({ u, i, tete: k === 1 }); rangDe[u] = i++; } if (glisse && j < ch.length - 1) for (let k = 0; k < n; k++) suite.push({ u: a + '*' + k, i: rangDe[a] + k + .4 }); });
+  const f = etroit.matches ? 'm' : 'd'; petit = f === 'm'; if (f === F && suite.length) return; F = f; for (const q of reserve.values()) q.bmp?.close?.(); reserve.clear(); suite = []; fond = 0; rangDe = {}; let i = 0;
+  for (const ch of D.chaines) ch.forEach((a, j) => { const n = NB(a); suite.push({ u: a, i, stop: 1, tete: 1 }); rangDe[a] = i++; if (j < ch.length - 1) for (let k = 1; k < n; k++) { const u = nom(a, k); suite.push({ u, i, k, n, tete: k === 1 }); rangDe[u] = i++; } });
   for (const u of D.plus) suite.push({ u, i: rangDe[D.pres[u]] + .5, plus: 1, tete: 1 });
 }
 const chaineDe = Object.fromEntries(D.chaines.flatMap((c, i) => c.map(a => [a, i])));
@@ -53,21 +56,14 @@ function cadrer(a, b, t, vie) {
   const r = F === 'd' ? 16 / 9 : 680 / 1440, z = 1 + .022 * vie, A = D.axe[F][a] ?? [.5, .5], B = D.axe[F][b] ?? [.5, .5], w = Math.max(W, H * r) * z, h = w / r;
   cadre.w = w; cadre.h = h; cadre.x = (W - w) * lerp(A[0], B[0], t) + px * vie; cadre.y = (H - h) * lerp(A[1], B[1], t) + py * vie - H * lerp(HAUT[F][a] ?? 0, HAUT[F][b] ?? 0, t);
 }
-function matrice(a, b, u) { const M = D.cam[F], n = NB(a), i = Math.min(n - 1, Math.floor(u * n)), f = u * n - i, p = M[nom(a, i)], q = a === b ? p : i + 1 >= n ? M[b] : M[nom(a, i + 1)]; vue = p && q ? p.map((v, j) => lerp(v, q[j], f)) : p; }
+function matrice(a, b, u) { const M = D.cam[F], n = NB(a), p = saut(n), i = Math.min(n, Math.round(u * n / p) * p); vue = i >= n ? M[b] : M[nom(a, i)]; } // le cadrage de l'image affichée, pas un cadrage intermédiaire
 const ecr = (x, y, z) => { const m = vue, w = m[8] * x + m[9] * y + m[10] * z + m[11]; return [cadre.x + ((m[0] * x + m[1] * y + m[2] * z + m[3]) / w + 1) / 2 * cadre.w, cadre.y + (1 - (m[4] * x + m[5] * y + m[6] * z + m[7]) / w) / 2 * cadre.h]; };
 const pose = (u, al = 1) => { const b = decode(u); if (!b) return false; g.globalAlpha = al; g.drawImage(b, cadre.x, cadre.y, cadre.w, cadre.h); const vide = H - cadre.y - cadre.h; if (vide > 0) g.drawImage(b, 0, b.height - 2, b.width, 1, cadre.x, cadre.y + cadre.h - 1, cadre.w, vide + 2); g.globalAlpha = 1; return true; };
-function morphe(a, b, u) { // l'instant exact entre deux images : chaque point suit son trajet
-  if (!glisse || glisse.mort || reduce || a === b || u <= 0) return false; const n = NB(a), x = u * n, i = Math.min(n - 1, Math.floor(x)), at = k => k >= n ? b : nom(a, k); ici = rangDe[a] + x;
-  for (let k = -2; k <= 3; k++) if (i + k >= 0 && i + k < n) { decode(at(i + k)); decode(a + '*' + (i + k)); } const A = decode(at(i)), B = decode(at(i + 1)), X = decode(a + '*' + i); if (!A || !B || !X) return false;
-  if (!glisse.dessine(at(i), A, at(i + 1), B, a + '*' + i, X, x - i, cadre, W, H)) return false; const p = i + (sens > 0 ? 2 : -1), P = p >= 0 && p <= n && image(at(p)).bmp; if (P) glisse.avance(at(p), P); return true;
-}
-function plan(a, b, u) { // dessine l'instant u du passage a → b
-  const n = NB(a), x = u * n, i = Math.min(n - 1, Math.floor(x)), f = x - i, at = k => k >= n ? b : nom(a, k); ici = a === b ? rangDe[a] : rangDe[a] + x;
-  if (a !== b) for (let k = -3; k <= 5; k++) if (i + k >= 0 && i + k <= n) decode(at(i + k));
-  if (a === b) { if (pose(a)) return true; } else {
-    const m = ease(clamp((f - .2) / .6)); if (reduce) { if (pose(u < .5 ? a : b)) return true; } else if (m <= 0 ? pose(at(i)) : m >= 1 ? pose(at(i + 1)) : pose(at(i)) && (pose(at(i + 1), m) || true)) return true;
-    for (let k = 1; k <= n; k++) for (const j of [i - k, i + k]) if (j >= 0 && j <= n && pose(at(j))) return true;
-  }
+function plan(a, b, u) { // montre la vraie image la plus proche de l'instant u du passage a → b : rien n'est fabriqué ni mélangé
+  const n = NB(a), p = saut(n), i = a === b ? 0 : Math.min(n, Math.round(u * n / p) * p), at = k => k >= n ? b : nom(a, k); ici = rangDe[a] + (a === b ? 0 : i);
+  if (a !== b) for (let k = 1; k <= 5; k++) { const j = i + k * p * sens; if (j >= 0 && j <= n) decode(at(j)); }
+  if (pose(at(i))) return true; if (a === b) return false;
+  for (let k = 1; k <= n; k++) for (const j of [i - k * sens, i + k * sens]) if (j >= 0 && j <= n && pose(at(j))) return true;
   return false;
 }
 
@@ -80,10 +76,10 @@ function eventail(p, avant, apres) {
 
 // ---------- Défilement → suite d'arrêts
 let keys = []; const films = $$('.film').map(el => ({ el, box: el.querySelector(':scope > div'), pas: [...el.querySelectorAll('.pas')], a: 0, b: 0, s: el.dataset.s.split(' '), pos: el.dataset.p?.split(' ').map(Number), seuils: el.dataset.t?.split(' ').map(Number) })), cur = { y: scrollY };
-let net_ = 1, mesure = '', finPage = 1, piedY = 1e9; const pied = $('footer'), jauge = $('#jauge'), bas = $('#bas');
+let mesure = '', finPage = 1, piedY = 1e9; const pied = $('footer'), jauge = $('#jauge'), bas = $('#bas');
 function measure() { // la barre d'adresse du téléphone change la fenêtre sans cesse : on ne refait que ce qui a vraiment bougé
-  const w = innerWidth, h = toile.clientHeight || innerHeight, long = racine.scrollHeight, cle = [w, h, long, devicePixelRatio, net_].join(); if (cle === mesure) return; mesure = cle;
-  W = w; H = h; choisirJeu(); const pr = Math.min(devicePixelRatio || 1, petit ? Math.max(1.5, 1000 / W) : 1.5) * net_, tw = Math.round(W * pr), th = Math.round(H * pr); tele.cle = ''; if (toile.width !== tw || toile.height !== th) { toile.width = tw; toile.height = th; } if (fondGl.width !== tw || fondGl.height !== th) { fondGl.width = tw; fondGl.height = th; } g.setTransform(pr, 0, 0, pr, 0, 0); g.imageSmoothingQuality = petit ? 'medium' : 'high'; keys = []; finPage = Math.max(1, long - H); piedY = pied.getBoundingClientRect().top + scrollY;
+  const w = innerWidth, h = toile.clientHeight || innerHeight, long = racine.scrollHeight, cle = [w, h, long, devicePixelRatio, niveau].join(); if (cle === mesure) return; mesure = cle;
+  W = w; H = h; choisirJeu(); const pr = Math.min(devicePixelRatio || 1, FIN[niveau][F]), tw = Math.round(W * pr), th = Math.round(H * pr); tele.cle = ''; if (toile.width !== tw || toile.height !== th) { toile.width = tw; toile.height = th; } g.setTransform(pr, 0, 0, pr, 0, 0); g.imageSmoothingQuality = petit ? 'medium' : 'high'; keys = []; finPage = Math.max(1, long - H); piedY = pied.getBoundingClientRect().top + scrollY;
   for (const f of films) { const r = f.el.getBoundingClientRect(); f.a = r.top + scrollY; f.b = f.a + Math.max(0, r.height - H); const n = f.s.length; if (n === 1) { keys.push([f.a, f.s[0]]); if (f.b > f.a) keys.push([f.b, f.s[0]]); } else f.s.forEach((s, i) => keys.push([lerp(f.a, f.b, f.pos?.[i] ?? i / (n - 1)), s])); }
   keys.sort((a, b) => a[0] - b[0]); dirty = 10;
 }
@@ -97,8 +93,8 @@ function frame(time) {
   const coupe = a !== b && chaineDe[a] !== chaineDe[b], pause = clamp((brut - .06) / .88), raw = coupe ? brut : lerp(pause, ease(pause), .6), /* la console se pose un instant à chaque arrêt, sur l'image la plus fine */ acte = s => s === 'hero' || s === 'heros' ? 1 : 0, vie = reduce || petit ? 0 : lerp(acte(a), acte(b), raw); px = suit(px, mx * -9, 4); py = suit(py, my * -6, 4);
   g.fillStyle = NOIR; let ok = true; const net = () => g.fillRect(0, 0, W, H);
   const scene = (x, y, u) => { if (x === y) u = 0; cadrer(x, y, ease(u), vie); if (u === 0) y = x; if (D.cam[F][x]) matrice(x, y, u);
-    const fige = !coupe && y === 'jeu' && x === 'jeu' && !snap && [cadre.x, cadre.y, cadre.w, W, H, net_].join(), partiel = fige && fige === tele.cle && image('jeu').bmp; if (partiel) { g.save(); g.beginPath(); const e = toile.width / W; for (const [x, y, w, h] of tele.zones) { const a = Math.floor(x * e), b = Math.floor(y * e); g.rect(a / e, b / e, (Math.ceil((x + w) * e) - a) / e, (Math.ceil((y + h) * e) - b) / e); } g.clip(); } // bords calés sur les pixels, sinon un filet apparaît // au salon, seuls la télé et les pouces changent
-    const lie = morphe(x, y, u); if (lie) g.clearRect(0, 0, W, H); else net(); const vu = lie || plan(x, y, u); ok = vu && ok; ok = lumieres(x, y, u, dt) && ok; ecran(x, y, u, time, dt); if (partiel) g.restore();
+    const fige = !coupe && y === 'jeu' && x === 'jeu' && !snap && [cadre.x, cadre.y, cadre.w, W, H, niveau].join(), partiel = fige && fige === tele.cle && image('jeu').bmp; if (partiel) { g.save(); g.beginPath(); const e = toile.width / W; for (const [x, y, w, h] of tele.zones) { const a = Math.floor(x * e), b = Math.floor(y * e); g.rect(a / e, b / e, (Math.ceil((x + w) * e) - a) / e, (Math.ceil((y + h) * e) - b) / e); } g.clip(); } // bords calés sur les pixels, sinon un filet apparaît // au salon, seuls la télé et les pouces changent
+    net(); const vu = plan(x, y, u); ok = vu && ok; ok = lumieres(x, y, u, dt) && ok; ecran(x, y, u, time, dt); if (partiel) g.restore();
     if (fige && !partiel && image('jeu').bmp && vue && D.mains[F]) { const Q = D.tele.map(p => ecr(...p)), X = Q.map(q => q[0]), Y = Q.map(q => q[1]), m = 3; tele.zones = [[Math.min(...X) - m, Math.min(...Y) - m, Math.max(...X) - Math.min(...X) + 2 * m, Math.max(...Y) - Math.min(...Y) + 2 * m], ...Object.values(D.mains[F]).map(r => [cadre.x + r[0] * cadre.w - 1, cadre.y + r[1] * cadre.h - 1, r[2] * cadre.w + 2, r[3] * cadre.h + 2])]; }
     tele.cle = fige && image('jeu').bmp ? fige : ''; };
   if (coupe) { tele.cle = ''; decode(a); decode(b); eventail(raw, () => scene(a, a, 0), () => scene(b, b, 0)); ici = raw < .5 ? rangDe[a] : rangDe[b]; } else scene(a, b, raw);
@@ -237,14 +233,16 @@ addEventListener('scroll', () => { const y = scrollY; if (y !== yAvant) vers = y
 
 // ---------- Boucle : on ne dessine que si quelque chose bouge
 measure(); addEventListener('resize', measure); new ResizeObserver(measure).observe(document.body); addEventListener('scroll', () => { dirty = 4; }, { passive: true });
-let juge = false, fixe = false, dernier = 0, lentes = 0, vues = 0, total = 0, avantMoy = 0;
+let juge = !!force, fixe = false, dernier = 0, lentes = 0, vues = 0, total = 0, avantMoy = 0, bonnes = 0;
 const boucle = ms => {
   requestAnimationFrame(boucle); if (fixe) return; const y = scrollY; if (dirty <= 0 || y >= piedY) { prevT = ms / 1000; dernier = 0; return; }
   if (petit && anime && y === cur.y && ms - dernier < 30) return; // à l'arrêt, la télé et l'air se contentent de 30 images par seconde
-  const d = ms - dernier; if (!juge && dernier && y !== cur.y && d < 250) { total += d; if (d > 24) lentes++; if (++vues >= 40) { const moy = total / vues; // un appareil trop lent reçoit une image un peu moins fine, seulement si cela l'aide vraiment
-    if (avantMoy && moy > avantMoy * .92) { net_ = Math.min(1, net_ / .8); juge = true; measure(); } else if (lentes > 16 && net_ > .7) { avantMoy = moy; net_ *= .8; measure(); } else if (avantMoy) juge = true; total = lentes = vues = 0; } }
+  const d = ms - dernier; if (!juge && dernier && y !== cur.y && d < 250) { total += d; if (d > 24) lentes++; if (++vues >= 40) { const moy = total / vues; // la fluidité mesurée a le dernier mot
+    if (avantMoy && moy > avantMoy * .92) { niveau--; juge = true; measure(); } // baisser n'a rien changé : on rend la qualité
+    else if (niveau < 2 && (lentes > 16 || decodage > 34)) { avantMoy = moy; bonnes = 0; niveau++; measure(); }
+    else if (lentes < 3 && ++bonnes >= 3) { if (!avantMoy && niveau && !eco && reseau === '4g' && decodage < 14) { niveau--; bonnes = 0; measure(); } else juge = true; } total = lentes = vues = 0; } }
   dernier = ms; dirty--; frame(ms / 1000);
 };
 requestAnimationFrame(boucle);
 const pretes = async t => { fixe = snap = true; cur.y = scrollY; for (let i = 0; i < 400; i++) { frame(t); await new Promise(r => setTimeout(r, 25)); if (enCours === 0) break; } frame(t); frame(t + .05); };
-window.astra = { LUM, films, jeu, joue, cur, pretes, reserve, get explP() { return explP; }, get expl() { return expl; }, libre() { fixe = snap = false; dirty = 10; } };
+window.astra = { get niveau() { return niveau; }, get decodage() { return decodage; }, LUM, films, jeu, joue, cur, pretes, reserve, get explP() { return explP; }, get expl() { return expl; }, libre() { fixe = snap = false; dirty = 10; } };
