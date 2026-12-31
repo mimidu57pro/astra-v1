@@ -1,5 +1,5 @@
 // Les images de passage, lues par la puce vidéo et gardées sur la puce graphique. Tourne dans son propre fil (fond.js) quand l'appareil le permet.
-import { lire, video as lirePaquet } from './images.js?v=1b16a5be';
+import { lire, video as lirePaquet } from './images.js?v=0903fcaa';
 const FIXE = [1, 0, 0, 0, 1, 0], lerp = (a, b, t) => a + (b - a) * t;
 function calage(P, Q, pts) { // toute l'image glisse d'un bloc avec la caméra, entre deux images calculées : aucune pièce n'est déformée
   let xx = 0, xy = 0, yy = 0, x1 = 0, y1 = 0, n = 0; const S = [[0, 0, 0], [0, 0, 0]], v = (m, [x, y, z]) => { const w = m[8] * x + m[9] * y + m[10] * z + m[11]; return [((m[0] * x + m[1] * y + m[2] * z + m[3]) / w + 1) / 2, (1 - (m[4] * x + m[5] * y + m[6] * z + m[7]) / w) / 2]; };
@@ -29,7 +29,7 @@ export function creerVideo(c, { pret, abandon }) {
   function decodeur(g) {
     if (dec?.state === 'closed') dec = null;
     if (!dec) { conf = ''; dec = new VideoDecoder({ output: f => { rates = 0; if (mort || !enVol.size) { f.close(); return; } attente.push(f); reveille(); }, error: () => { dec = null; enVol.clear(); if (++rates > 6) fini(); else reveille(); } }); }
-    if (conf !== g.cle) { conf = g.cle; dec.configure({ codec: g.codec, description: g.avcC, codedWidth: J.l, codedHeight: J.h, optimizeForLatency: true }); }
+    if (conf !== g.cle) { conf = g.cle; dec.configure({ codec: g.codec, description: g.avcC, optimizeForLatency: true }); }
   }
   const num = f => Math.round(f.timestamp / 1000), dans = (g, f) => num(f) >= g.i && num(f) < g.i + g.n, libere = g => { if (g.fait && !attente.some(f => dans(g, f))) { g.fait = 0; enVol.delete(g); } };
   function sert() { // le groupe d'images le plus urgent d'abord : celui qu'on regarde, puis la suite dans le sens du geste, puis l'arrière
@@ -65,7 +65,7 @@ export function creerVideo(c, { pret, abandon }) {
     get mort() { return mort; }, get etat() { const e = { textures: T.size, arrets: S.size, prets: J ? `${G.length}/${J.groupes.flat().reduce((s, a) => s + Math.ceil((J.pas[a] - 1) / J.gop), 0)}` : '', copie: copies ? +(tCopies / copies).toFixed(1) : 0, pire: Math.round(pire) }; copies = tCopies = pire = 0; return e; },
     async jeu(j) { // nouveau format d'écran : tout est téléchargé d'avance, en commençant par ce qui est à l'écran
       vide(); G = []; J = j; vu = false; E = null; const L = j.groupes.map((as, i) => ({ as, i })), loin = q => Math.min(...q.as.map(a => Math.abs(j.rang[a] - ici)));
-      const suite = async () => { while (L.length && J === j && !mort) { L.sort((a, b) => loin(a) - loin(b)); if (j.eco && loin(L[0]) > 200) { await new Promise(r => setTimeout(r, 1500)); continue; } const q = L.shift(); let t; try { t = await lirePaquet(`${j.base}v/${j.f}${q.i}.json?v=1b16a5be`); } catch { if ((q.rate = (q.rate ?? 0) + 1) < 5) { L.push(q); await new Promise(r => setTimeout(r, 800 * q.rate)); } continue; } if (J !== j) return;
+      const suite = async () => { while (L.length && J === j && !mort) { L.sort((a, b) => loin(a) - loin(b)); if (j.eco && loin(L[0]) > 200) { await new Promise(r => setTimeout(r, 1500)); continue; } const q = L.shift(); let t; try { t = await lirePaquet(`${j.base}v/${j.f}${q.i}.json?v=0903fcaa`); } catch { if ((q.rate = (q.rate ?? 0) + 1) < 5) { L.push(q); await new Promise(r => setTimeout(r, 800 * q.rate)); } continue; } if (J !== j) return;
         for (const a of q.as) { const v = t[a]; let o = 0; for (let k = 0; k < v.t.length; k += j.gop) { const s = v.t.slice(k, k + j.gop); G.push({ i: j.rang[a] + 1 + k, n: s.length, o, t: s, d: v.d, codec: v.codec, avcC: v.avcC, cle: v.cle }); o += s.reduce((a, b) => a + b, 0); } } reveille(); } };
       suite(); suite();
     },

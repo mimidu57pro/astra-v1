@@ -33,7 +33,7 @@ const ecranL = new THREE.DirectionalLight('#dcd8ea', 0); ecranL.position.set(0, 
 // ---------- Textures et matières PBR
 const tex = (u, srgb, rep, ch = 0) => new Promise((ok, no) => new THREE.TextureLoader().load(u, t => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.channel = ch; ok(t); }, undefined, no));
 const js = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-const [data, wood, woodN, woodR, pcb, ombre, sol] = await Promise.all([js('console.json?v=1b16a5be'), tex('noyer.jpg', 1, 1), tex('noyer-n.jpg', 0, 1), tex('noyer-r.jpg', 0, 1), tex('carte.jpg', 1), tex('ombre.jpg', 0, 0, 1), tex('sol.jpg', 0)]);
+const [data, wood, woodN, woodR, pcb, ombre, sol] = await Promise.all([js('console.json?v=0903fcaa'), tex('noyer.jpg', 1, 1), tex('noyer-n.jpg', 0, 1), tex('noyer-r.jpg', 0, 1), tex('carte.jpg', 1), tex('ombre.jpg', 0, 0, 1), tex('sol.jpg', 0)]);
 ombre.flipY = true;
 const plan = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e3);   // plan de coupe : garde ce qui est derrière
 const U = { uCut: { value: 0 }, uPx: { value: 9 }, uMir: { value: 0 } };
