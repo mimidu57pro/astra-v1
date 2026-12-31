@@ -194,7 +194,7 @@ footer p{color:var(--texte);font-size:15px;max-width:62ch;background:#0b0706e6;p
     <div><b>Processeur</b><span>Intel Core i5</span></div>
     <button data-f="gpu" aria-pressed="false"><b>Graphique</b><span>Nvidia GeForce GTX 950M</span></button>
     <button data-f="mem" aria-pressed="false"><b>Mémoire</b><span>2 × 8 Go DDR4, 3200&nbsp;MHz, SO&#8209;DIMM</span></button>
-    <button data-f="ssd" aria-pressed="false"><b>Stockage</b><span>SSD Kingston 512 Go, 570&nbsp;Mo/s en lecture, 540&nbsp;Mo/s en écriture</span></button>
+    <button data-f="ssd" aria-pressed="false"><b>Stockage</b><span>SSD KingSpec P3 512 Go, 570&nbsp;Mo/s en lecture, 540&nbsp;Mo/s en écriture</span></button>
     <button data-f="air" aria-pressed="false"><b>Refroidissement</b><span>Turbine d’origine et ventilateur Arctic P8 Slim, 80&nbsp;mm</span></button>
     <button data-f="ports" aria-pressed="false"><b>Prises</b><span>HDMI, VGA, réseau, USB, USB-C, hub 4 ports</span></button>
     <div><b>Sans fil</b><span>Wi-Fi et Bluetooth</span></div>
@@ -259,7 +259,7 @@ footer p{color:var(--texte);font-size:15px;max-width:62ch;background:#0b0706e6;p
 <script>
 {
   const $ = s => document.querySelector(s);
-  const PIECES = [['lid_left', 'Capot', 'Deux moitiés à ailettes, tenues par dix vis cachées dessous.'], ['plank', 'Noyer', 'Une planche de 18 mm, gravée au laser, vissée par l’intérieur.'], ['cap', 'Bouton', 'Poussoir en métal, avec un petit voyant à côté.'], ['logo_face', 'Logo et lumière', 'Logo éclairé par deux LED blanches, ruban de 32 cm derrière deux bandes d’acrylique.'], ['fan', 'Ventilateur', '80 mm de côté, 15 mm d’épaisseur, 12 V.'], ['cooler', 'Refroidisseur', 'Turbine et caloducs d’origine du portable.'], ['board', 'Carte mère', 'Processeur, GTX 950M et 16 Go de mémoire.'], ['ssd', 'SSD', 'Kingston 512 Go, 2,5 pouces, vissé par-dessous.'], ['regulator', '12 V', 'Régulateur du ventilateur, et ESP32-S3 pour la vitesse et les LED.'], ['ports', 'Prises', 'Plaque des ports et hub USB.'], ['tub_left', 'Bacs', 'Deux moitiés emboîtées et vissées.'], ['battery', 'Batterie', 'Celle du portable, debout derrière le noyer, avec une trappe par-dessous.']];
+  const PIECES = [['lid_left', 'Capot', 'Deux moitiés à ailettes, tenues par dix vis cachées dessous.'], ['plank', 'Noyer', 'Une planche de 18 mm, gravée au laser, vissée par l’intérieur.'], ['cap', 'Bouton', 'Poussoir en métal, avec un petit voyant à côté.'], ['logo_face', 'Logo et lumière', 'Logo éclairé par deux LED blanches, ruban de 32 cm derrière deux bandes d’acrylique.'], ['fan', 'Ventilateur', '80 mm de côté, 15 mm d’épaisseur, 12 V.'], ['cooler', 'Refroidisseur', 'Turbine et caloducs d’origine du portable.'], ['board', 'Carte mère', 'Processeur, GTX 950M et 16 Go de mémoire.'], ['ssd', 'SSD', 'KingSpec P3 512 Go, 2,5 pouces, vissé par-dessous.'], ['regulator', '12 V', 'Régulateur du ventilateur, et ESP32-S3 pour la vitesse et les LED.'], ['ports', 'Prises', 'Plaque des ports et hub USB.'], ['tub_left', 'Bacs', 'Deux moitiés emboîtées et vissées.'], ['battery', 'Batterie', 'Celle du portable, debout derrière le noyer, avec une trappe par-dessous.']];
   $('#pieces').append(...PIECES.map(([p, n, t]) => { const b = document.createElement('button'); b.dataset.p = p; b.dataset.t = t; b.textContent = n; b.setAttribute('aria-pressed', false); return b; }));
   $('#fabriquer').addEventListener('pas', e => { $('#etape').textContent = `${e.detail + 1} / 14`; });
   import('./film.js').catch(e => { console.error(e); document.documentElement.classList.add('sansfilm'); });
