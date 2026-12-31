@@ -8,6 +8,6 @@ export async function lire(u) { // u : adresse complète, sans extension
   const b = blobs.get(u); if (!b) throw new Error(u); return b;
 }
 export const video = async u => { const t = await va(u, r => r.json()); for (const a in t) { t[a].d = octets(t[a].d); t[a].cle = t[a].avcC; t[a].avcC = octets(t[a].avcC); } return t; };
-if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = async ({ data: [id, u, seul] }) => {
-  try { if (u.endsWith('.json')) { const t = await video(u); return postMessage([id, t], Object.values(t).map(q => q.d.buffer)); } const b = await lire(u); if (seul) return postMessage([id, 1]); const t = performance.now(), i = await createImageBitmap(b); postMessage([id, i, /-\d\d$/.test(u) ? performance.now() - t : 0], [i]); } catch { postMessage([id, null]); }
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope && /images\.js/.test(self.location.pathname)) self.onmessage = async ({ data: [id, u, seul] }) => {
+  try { const b = await lire(u); if (seul) return postMessage([id, 1]); const t = performance.now(), i = await createImageBitmap(b); postMessage([id, i, /-\d\d$/.test(u) ? performance.now() - t : 0], [i]); } catch { postMessage([id, null]); }
 };
