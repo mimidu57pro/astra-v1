@@ -1,14 +1,14 @@
 // Astra V1 : le défilement est un film. Chaque image a été calculée à l'avance en lancer de rayons ;
 // la page choisit la bonne, dessine les étiquettes et l'air par-dessus, et fait tourner le jeu sur la télé.
-import { creerVideo } from './video.js?v=0903fcaa';
-import { creerJeu, ETAPES } from './jeu.js?v=0903fcaa';
+import { creerVideo } from './video.js?v=efe8ca9c';
+import { creerJeu, ETAPES } from './jeu.js?v=efe8ca9c';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, etroit = matchMedia('(max-aspect-ratio:1/1)');
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], racine = document.documentElement;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 const toile = $('#film'), g = toile.getContext('2d');
 const COUL = ['#c23a1a', '#f0702a', '#f6b04a', '#f3e6cc'], NOIR = '#0b0706';
-const D = await fetch('film.json?v=0903fcaa').then(r => r.json());   // chaînes d'images, caméras, points d'accroche
+const D = await fetch('film.json?v=efe8ca9c').then(r => r.json());   // chaînes d'images, caméras, points d'accroche
 
 // ---------- Les images : lues et décodées à part (images.js). On garde prêtes celles qui entourent la lecture
 let W = 1, H = 1, petit = false, F = 'd', dirty = 10, ici = 0, sens = 1, suite = [], rangDe = {}, tic = 0, enCours = 0, fond = 0;
@@ -20,10 +20,10 @@ const FIN = [{ m: 3, d: 2 }, { m: 2.25, d: 1.5 }, { m: 1.6, d: 1 }], saut = n =>
 const image = u => { let q = reserve.get(u); if (!q) reserve.set(u, q = { bmp: null, etat: 0, vu: -999, rate: 0 }); return q; };
 const attend = new Map(); let ouvrier = null, demandeN = 0, fil = Promise.resolve();
 const base = new URL('.', import.meta.url).href;
-try { ouvrier = new Worker(new URL('images.js?v=0903fcaa', import.meta.url), { type: 'module' }); } catch { }
+try { ouvrier = new Worker(new URL('images.js?v=efe8ca9c', import.meta.url), { type: 'module' }); } catch { }
 const secours = () => { if (!ouvrier) return; ouvrier.terminate(); ouvrier = null; for (const f of attend.values()) f(undefined); attend.clear(); };
 if (ouvrier) { ouvrier.onmessage = ({ data: [id, r, ms] }) => { if (ms > 0) decodage = decodage ? decodage * .9 + ms * .1 : ms; const f = attend.get(id); attend.delete(id); f?.(r); }; ouvrier.onerror = secours; }
-const direct = async (u, seul) => { const { lire } = await import('./images.js?v=0903fcaa'); const b = await lire(u); return seul ? 1 : (fil = fil.then(() => createImageBitmap(b), () => createImageBitmap(b))); };
+const direct = async (u, seul) => { const { lire } = await import('./images.js?v=efe8ca9c'); const b = await lire(u); return seul ? 1 : (fil = fil.then(() => createImageBitmap(b), () => createImageBitmap(b))); };
 async function demande(u, seul) { // sans ouvrier, une image à la fois sur le fil principal
   if (ouvrier) { const r = await new Promise(f => { attend.set(++demandeN, f); ouvrier.postMessage([demandeN, u, seul]); }); if (r !== undefined) return r; }
   return direct(u, seul).catch(() => null);
@@ -50,7 +50,7 @@ let fondV = $('#fond'); const filV = fondV => {
 }, sansFil = () => { const c = fondV.cloneNode(); fondV.replaceWith(c); fondV = c; video = filV(c); if (!video) { video = {}; arreteV(); } else { F = ''; mesure = ''; measure(); } }; // sans fil à part, même affichage dans la page
 let video = force === 'images' ? null : (() => {
   if (fondV.transferControlToOffscreen && typeof Worker !== 'undefined') try { // l'affichage vit dans son propre fil
-    if (force === 'page') throw 0; const w = new Worker(new URL('fond.js?v=0903fcaa', import.meta.url), { type: 'module' }), t = fondV.transferControlToOffscreen(); let fini = false; const stop = () => { if (!fini) { fini = true; w.terminate(); sansFil(); } }; w.onerror = stop; w.onmessage = ({ data: m }) => { if (m.pret) pretV(); else if (m.mort) stop(); else if (m.etat) mesuresV = m.etat; };
+    if (force === 'page') throw 0; const w = new Worker(new URL('fond.js?v=efe8ca9c', import.meta.url), { type: 'module' }), t = fondV.transferControlToOffscreen(); let fini = false; const stop = () => { if (!fini) { fini = true; w.terminate(); sansFil(); } }; w.onerror = stop; w.onmessage = ({ data: m }) => { if (m.pret) pretV(); else if (m.mort) stop(); else if (m.etat) mesuresV = m.etat; };
     w.postMessage({ toile: t }, [t]); return { fil: 1, jeu: j => w.postMessage({ jeu: j }), montre: e => w.postMessage({ montre: e }), demande: () => w.postMessage({ etat: 1 }) };
   } catch { }
   return filV(fondV);
@@ -123,7 +123,7 @@ function frame(time) {
   if (ok && !racine.classList.contains('pret')) racine.classList.add('pret'); if (tic % 60 === 0) menage(); pompe();
   const cotesK = coupe ? (a === 'cotes' ? clamp(1 - raw * 9) : 0) : (a === 'cotes' ? 1 - raw : 0) + (b === 'cotes' ? raw : 0) || (a === 'cotes' ? 1 : 0); if (petit) { const bord = s => VOILE[s] ?? (chaineDe[s] === 1 ? 62 : 40); const v = Math.round(lerp(bord(a), bord(b), raw) * H / 100); if (v !== voileY) bas.style.transform = `translate3d(0,${voileY = v}px,0)`; } etiquettes(a, b, a === b ? 0 : raw, coupe); cotes(cotesK * (1 - Math.max(0, ...Object.values(fondu)))); textes();
   // l'explorateur, seule partie en 3D directe
-  const f = films.at(-1), pr = f.a - cur.y; if (pr < H * 2.5 && !explP) explP = import('./explorateur.js?v=0903fcaa').then(m => { expl = m; dirty = 10; }).catch(e => { console.error(e); racine.classList.add('sans3d'); });
+  const f = films.at(-1), pr = f.a - cur.y; if (pr < H * 2.5 && !explP) explP = import('./explorateur.js?v=efe8ca9c').then(m => { expl = m; dirty = 10; }).catch(e => { console.error(e); racine.classList.add('sans3d'); });
   expl?.montrer(b === 'explorer' ? a === b ? 1 : clamp(raw * 4 - 3) : 0);
 }
 

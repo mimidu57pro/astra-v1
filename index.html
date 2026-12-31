@@ -265,7 +265,7 @@ footer p{color:var(--texte);font-size:15px;max-width:62ch;background:#0b0706e6;p
   const PIECES = [['lid_left', 'Capot', 'Deux moitiés à ailettes, tenues par dix vis cachées dessous.'], ['plank', 'Noyer', 'Une planche de 18 mm, gravée au laser, vissée par l’intérieur.'], ['cap', 'Bouton', 'Poussoir en métal, avec un petit voyant à côté.'], ['logo_face', 'Logo et lumière', 'Logo éclairé par deux LED blanches, ruban de 32 cm derrière deux bandes d’acrylique.'], ['fan', 'Ventilateur', '80 mm de côté, 15 mm d’épaisseur, 12 V.'], ['cooler', 'Refroidisseur', 'Turbine et caloducs d’origine du portable.'], ['board', 'Carte mère', 'Processeur, GTX 950M et 16 Go de mémoire.'], ['ssd', 'SSD', 'KingSpec P3 512 Go, 2,5 pouces, vissé par-dessous.'], ['regulator', '12 V', 'Régulateur du ventilateur, et ESP32-S3 pour la vitesse et les LED.'], ['ports', 'Prises', 'Plaque des ports et hub USB.'], ['tub_left', 'Bacs', 'Deux moitiés emboîtées et vissées.'], ['battery', 'Batterie', 'Celle du portable, debout derrière le noyer, avec une trappe par-dessous.']];
   $('#pieces').append(...PIECES.map(([p, n, t]) => { const b = document.createElement('button'); b.dataset.p = p; b.dataset.t = t; b.textContent = n; b.setAttribute('aria-pressed', false); return b; }));
   $('#fabriquer').addEventListener('pas', e => { $('#etape').textContent = `${e.detail + 1} / 14`; });
-  import('./film.js?v=0903fcaa').catch(e => { console.error(e); document.documentElement.classList.add('sansfilm'); });
+  import('./film.js?v=efe8ca9c').catch(e => { console.error(e); document.documentElement.classList.add('sansfilm'); });
 }
 </script>
 </body>
