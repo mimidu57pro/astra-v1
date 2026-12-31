@@ -31,13 +31,13 @@ async function charge(u) {
 }
 function decode(u) { const q = image(u); q.vu = tic; return q.bmp; }
 function pompe() { // d'abord ce que l'écran réclame, puis ce qui vient dans le sens de la lecture ; le reste est seulement téléchargé
-  const max = ouvrier ? 6 : 1; if (enCours >= max) return; let best = null, bd = 1e9; const loin = petit ? 22 : 18;
+  const max = ouvrier ? 6 : 1; if (enCours >= max) return; let best = null, bd = 1e9; const loin = petit ? 16 : 18;
   for (const u of suite) { const q = reserve.get(u.u); if (q?.etat) continue; const e = (u.i - ici) * sens, d = q && q.vu >= tic - 1 ? Math.abs(e) * .01 : u.plus ? (Math.abs(e) < 5 ? Math.abs(e) : 1e9) : e >= 0 ? (e <= loin ? e : 1e9) : (-e <= loin / 2 ? -e * 2 : 1e9); if (d < bd) { bd = d; best = u.u; } }
   if (best) { charge(best); if (enCours < max) pompe(); return; }
   if (fond >= (ouvrier ? 4 : 1)) return; let loinD = 1e9, v = null; for (const u of suite) { if (u.lu || !u.tete) continue; const e = Math.abs(u.i - ici); if (eco && e > 40) continue; if (e < loinD) { loinD = e; v = u; } }
   if (v) { const f = F; fond++; v.lu = 1; demande(base + F + '/' + v.u, 1).then(() => { if (f === F) fond--; pompe(); }); if (fond < 4) pompe(); }
 }
-function menage() { const n = petit ? 24 : 26, pres = new Set(suite.filter(u => Math.abs(u.i - ici) <= (u.plus ? 5 : n)).map(u => u.u)); for (const [k, q] of reserve) if (q.bmp && tic - q.vu > 90 && !pres.has(k)) { q.bmp.close?.(); q.bmp = null; q.etat = 0; } }
+function menage() { const n = petit ? 17 : 26, pres = new Set(suite.filter(u => Math.abs(u.i - ici) <= (u.plus ? 5 : n)).map(u => u.u)); for (const [k, q] of reserve) if (q.bmp && tic - q.vu > 90 && !pres.has(k)) { q.bmp.close?.(); q.bmp = null; q.etat = 0; } }
 const NB = a => D.pas?.[F]?.[a] ?? D.n[F], nom = (a, i) => i ? `${a}-${String(i).padStart(2, '0')}` : a;
 function choisirJeu() { // ordinateur en paysage, mobile en portrait
   const f = etroit.matches ? 'm' : 'd'; petit = f === 'm'; if (f === F && suite.length) return; F = f; for (const q of reserve.values()) q.bmp?.close?.(); reserve.clear(); glisse?.vide(); suite = []; fond = 0; rangDe = {}; let i = 0;
@@ -226,11 +226,12 @@ addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || reduce) 
 
 // ---------- Boucle : on ne dessine que si quelque chose bouge
 measure(); addEventListener('resize', measure); new ResizeObserver(measure).observe(document.body); addEventListener('scroll', () => { dirty = 4; }, { passive: true });
-let juge = false, fixe = false, dernier = 0, lentes = 0, vites = 0;
+let juge = false, fixe = false, dernier = 0, lentes = 0, vues = 0, total = 0, avantMoy = 0;
 const boucle = ms => {
   requestAnimationFrame(boucle); if (fixe) return; const y = scrollY; if (dirty <= 0 || y >= piedY) { prevT = ms / 1000; dernier = 0; return; }
   if (petit && anime && y === cur.y && ms - dernier < 30) return; // à l'arrêt, la télé et l'air se contentent de 30 images par seconde
-  const d = ms - dernier; if (dernier && y !== cur.y && d < 250) { if (d > 24) lentes++; else vites++; if (lentes + vites >= 40) { if (!juge) { if (lentes > 16) { if (net_ > .6) net_ *= .8; else { net_ = .72; juge = true; } measure(); } } lentes = vites = 0; } } // un appareil trop lent reçoit une image un peu moins fine
+  const d = ms - dernier; if (!juge && dernier && y !== cur.y && d < 250) { total += d; if (d > 24) lentes++; if (++vues >= 40) { const moy = total / vues; // un appareil trop lent reçoit une image un peu moins fine, seulement si cela l'aide vraiment
+    if (avantMoy && moy > avantMoy * .92) { net_ = Math.min(1, net_ / .8); juge = true; measure(); } else if (lentes > 16 && net_ > .7) { avantMoy = moy; net_ *= .8; measure(); } else if (avantMoy) juge = true; total = lentes = vues = 0; } }
   dernier = ms; dirty--; frame(ms / 1000);
 };
 requestAnimationFrame(boucle);
