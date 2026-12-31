@@ -224,6 +224,17 @@ const versPas = (f, i) => scrollTo({ top: lerp(f.a, f.b, f.pos?.[i] ?? i / (f.s.
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="#c-"]'); if (a) { e.preventDefault(); versPas(films.find(f => f.el.id === 'couches'), D.pile.findIndex(c => c[2] === a.hash.slice(3)) + 2); } const m = e.target.closest('[data-etape]'); if (m) { const f = films.find(f => f.el.id === 'fabriquer'); versPas(f, clamp((f.i ?? 0) + (m.dataset.etape === '+' ? 1 : -1), 0, f.s.length - 1)); } });
 addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || reduce) return; mx = e.clientX / W * 2 - 1; my = e.clientY / H * 2 - 1; if (cur.y < H * 2) dirty = Math.max(dirty, 3); }, { passive: true });
 
+// ---------- Arrêts : la page se pose d'elle-même là où l'image est la plus fine, dans le sens du geste
+for (const f of films) { const n = f.s.length, v = f.seuils?.at(-1), L = f.el === zone ? [0, .11, 290 / 1400, ...ETAPES.map((_, i) => v + (1 - v) * (i + .5) / ETAPES.length)] : n === 1 ? [.5] : f.s.map((_, i) => i / (n - 1)); // la moitié d'une rubrique à une seule image, sinon chaque image
+  L.forEach((u, i) => { const c = document.createElement('i'); c.className = f.el === zone && i > 3 ? 'cran libre' : 'cran'; c.style.top = `calc((100% - 100lvh) * ${u.toFixed(4)})`; f.el.append(c); }); f.crans = L; }
+const arrets = () => [...films.flatMap(f => f.crans.map(u => lerp(f.a, f.b, u))), piedY].sort((a, b) => a - b);
+let geste = false, doigts = 0, repos = 0, yAvant = scrollY, vers = 1; const touche = e => { doigts = e.touches.length; geste = true; if (!doigts) attendre(); };
+function attendre() { clearTimeout(repos); repos = setTimeout(poser, 130); }
+function poser() { if (reduce || !geste || doigts || !jeu.auto) return; geste = false; const y = scrollY, L = arrets(), j = L.findIndex(v => v > y + 3); if (j < 1 || y - L[j - 1] <= 3) return;
+  const bas = L[j - 1], haut = L[j], part = (vers > 0 ? y - bas : haut - y) / (haut - bas); scrollTo({ top: Math.round((vers > 0) === (part > .06) ? haut : bas), behavior: 'smooth' }); }
+for (const t of ['touchstart', 'touchend', 'touchcancel']) addEventListener(t, touche, { passive: true }); for (const t of ['wheel', 'keydown']) addEventListener(t, () => { geste = true; }, { passive: true });
+addEventListener('scroll', () => { const y = scrollY; if (y !== yAvant) vers = y > yAvant ? 1 : -1; yAvant = y; attendre(); }, { passive: true });
+
 // ---------- Boucle : on ne dessine que si quelque chose bouge
 measure(); addEventListener('resize', measure); new ResizeObserver(measure).observe(document.body); addEventListener('scroll', () => { dirty = 4; }, { passive: true });
 let juge = false, fixe = false, dernier = 0, lentes = 0, vues = 0, total = 0, avantMoy = 0;

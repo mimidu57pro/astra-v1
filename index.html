@@ -77,7 +77,10 @@ section{position:relative}
 #jouer .pas:nth-child(4){padding:0;align-content:end}
 #jouer .barre{max-width:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:20px;padding:0 var(--g) 28px}
 .ecran-d{width:min(400px,30vw)}.ecran-d h3{margin:0 0 6px;font:400 20px/1.2 'Krona One',Archivo,sans-serif;letter-spacing:-.03em}.ecran-d p{font-size:15.5px;line-height:1.42;min-height:5.7em}.ecran-d .btns{display:flex;align-items:center;gap:8px;margin-top:8px}.ecran-d .btn{min-height:42px;padding:8px 16px}.ecran-d output{min-width:4.2em;text-align:center;font-variant-numeric:tabular-nums;color:var(--doux);font-size:15px}
-#batocera{position:absolute;top:290vh}
+#batocera{position:absolute;top:290vh}#fiche{scroll-margin-top:-65vh}
+/* arrêts : le défilement se pose sur l'image la plus fine de chaque rubrique */
+.cran{position:absolute;left:0;width:1px;height:1px;pointer-events:none}
+@media(hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference){html{scroll-snap-type:y proximity}.cran,footer{scroll-snap-align:start;scroll-snap-stop:always}.cran.libre{scroll-snap-stop:normal}}
 .duo{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
 #interrupteur{position:fixed;left:0;top:0;z-index:5;border:0;border-radius:50%;background:none;cursor:pointer;visibility:hidden}#interrupteur:hover{box-shadow:0 0 0 2px #f6b04a}
 header .mot{display:flex;align-items:center;gap:12px}#voyant{width:7px;height:7px;border-radius:50%;background:#3a1c0c;box-shadow:inset 0 1px 1px #0008}#voyant.on{background:radial-gradient(circle,#fff3dc 0 22%,#ffb45e 48%,#ff7416);box-shadow:0 0 3px 1px #ff8a2ad0,0 0 11px 3px #ff741670,0 0 30px 8px #ff741630;transition:background .08s,box-shadow .25s}
