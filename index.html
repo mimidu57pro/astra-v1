@@ -17,11 +17,11 @@ body{margin:0;color:var(--texte);font:400 17px/1.5 Archivo,system-ui,sans-serif;
 h1,h2{margin:0}h2{font:400 clamp(27px,2.75vw,44px)/1.12 'Krona One',Archivo,sans-serif;letter-spacing:-.035em;text-wrap:balance}
 .mot svg,.fin svg{display:block}
 p{margin:0;text-wrap:pretty}a{color:inherit}
-#film{position:fixed;inset:0;width:100%;height:100lvh;z-index:0;pointer-events:none}
+#film,#fond{position:fixed;inset:0;width:100%;height:100lvh;z-index:0;pointer-events:none}
 #grain{position:fixed;inset:0;height:100lvh;z-index:2;pointer-events:none;opacity:.035;background:url(grain.png)}@media(min-resolution:2dppx){#grain{background-size:128px}}
 #voile{position:fixed;inset:0;height:100lvh;z-index:1;pointer-events:none;background:linear-gradient(#0b0706b0,#0b070600 110px)}
 #bas{display:none;position:fixed;left:0;right:0;top:0;height:120lvh;z-index:1;pointer-events:none;will-change:transform;transform:translate3d(0,58lvh,0);background:linear-gradient(#0b070600,#0b0706f0 18lvh)}
-#film,#glisse,#voile,#grain{transform:translateZ(0)}
+#film,#fond,#voile,#grain{transform:translateZ(0)}
 #scene{position:fixed;inset:0;width:100%;height:100lvh;z-index:2;pointer-events:none;visibility:hidden;opacity:0}
 #attente{position:fixed;left:50%;top:46%;z-index:2;width:min(300px,60vw);margin-left:calc(min(300px,60vw)/-2);animation:va 1.3s infinite alternate ease-in-out}#attente svg{width:100%;display:block}@keyframes va{from{opacity:.25}to{opacity:1}}.pret #attente,.sansfilm #attente{display:none}
 #tags,#traits{position:fixed;inset:0;width:100%;height:100lvh;z-index:3;pointer-events:none}
@@ -126,7 +126,7 @@ footer p{color:var(--texte);font-size:15px;max-width:62ch;background:#0b0706e6;p
 }
 @media(max-height:700px) and (min-aspect-ratio:1/1){.film>div{padding-top:66px;padding-bottom:20px;gap:12px}.lignes>*{padding:7px 0}}
 .sans3d #explorer{display:none}
-.sansfilm .film,.sansfilm #haut{height:auto}.sansfilm .film>div{position:relative;height:auto;opacity:1!important;visibility:visible!important;padding-block:50px;pointer-events:auto}.sansfilm .film>div>*{max-width:640px}.sansfilm .pile{display:block;position:static!important}.sansfilm .pile .pas{opacity:1;visibility:visible;transform:none;padding:0 0 36px!important}.sansfilm #haut{padding-top:56vw;background:url(d/hero.webp) center top/100% auto no-repeat}.sansfilm :is(#film,#glisse,#bas,#scene,#tags,#traits,#explorer,.rail,.barre,#couches .centre){display:none}
+.sansfilm .film,.sansfilm #haut{height:auto}.sansfilm .film>div{position:relative;height:auto;opacity:1!important;visibility:visible!important;padding-block:50px;pointer-events:auto}.sansfilm .film>div>*{max-width:640px}.sansfilm .pile{display:block;position:static!important}.sansfilm .pile .pas{opacity:1;visibility:visible;transform:none;padding:0 0 36px!important}.sansfilm #haut{padding-top:56vw;background:url(d/hero.webp) center top/100% auto no-repeat}.sansfilm :is(#film,#fond,#bas,#scene,#tags,#traits,#explorer,.rail,.barre,#couches .centre){display:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.min.js"}}</script>
@@ -137,7 +137,7 @@ footer p{color:var(--texte);font-size:15px;max-width:62ch;background:#0b0706e6;p
 <header><a class="mot" href="#haut" aria-label="Astra, haut de page"><svg viewBox="-.02 -.02 5.72 1.04" aria-hidden="true"><use href="#mot"/></svg><i id="voyant"></i></a>
 <nav aria-label="Rubriques"><a href="#couches">Intérieur</a><a href="#coupe">Coupe</a><a href="#fiche">Fiche</a><a href="#batocera">Batocera</a><a href="#jouer">Jouer</a><a href="#fabriquer">Fabriquer</a></nav></header>
 <h1 class="cache">Astra V1</h1>
-<canvas id="film" aria-hidden="true"></canvas><div id="voile"></div><div id="bas"></div><canvas id="scene" aria-hidden="true"></canvas><div id="grain"></div>
+<canvas id="fond" aria-hidden="true"></canvas><canvas id="film" aria-hidden="true"></canvas><div id="voile"></div><div id="bas"></div><canvas id="scene" aria-hidden="true"></canvas><div id="grain"></div>
 <div id="attente" role="progressbar" aria-label="Chargement des images"><svg viewBox="-.02 -.02 5.72 1.04" aria-hidden="true"><use href="#mot"/></svg></div>
 <svg id="traits" aria-hidden="true"></svg><div id="tags"></div><button id="interrupteur" type="button" aria-label="Bouton de la console" title="Allumer ou éteindre"></button>
 
