@@ -250,3 +250,35 @@ export function creerJeu(E = 1) { // E : finesse du dessin, plus basse sur tél�
   };
   return api;
 }
+
+// ---------- La même console dans son propre fil : la page ne fait que poser l'image reçue dans la télé
+export function creerConsole(E, { police, reveille }) {
+  const etatK = { gauche: 0, droite: 0, saut: 0, retour: 0 }, tape = {}, keysP = {}; for (const k in etatK) Object.defineProperty(keysP, k, { enumerable: true, get: () => etatK[k], set: v => { etatK[k] = v; if (v) tape[k] = 1; } }); // un appui très bref compte toujours
+  const P = { keys: keysP, auto: true, hd: true, sel: 0, dir: 0, saut: 0, c: document.createElement('canvas'), change: null, son: null }; P.c.width = 1280 * E; P.c.height = 720 * E;
+  let w = null, direct = null, attend = false, neuf = false, cumul = 0, tour = 0, dedans = false, allumee = false;
+  const secours = () => { if (direct) return; w?.terminate(); w = null; direct = creerJeu(E); direct.choisir(P.sel); direct.change = i => { P.sel = i; P.change?.(i); }; direct.son = f => P.son?.(f); reveille(); };
+  P.choisir = i => { i = cl(i, 0, ETAPES.length - 1); if (i === P.sel) return; if (direct) return direct.choisir(i); P.sel = i; w.postMessage({ choisir: i, tour: ++tour }); P.change?.(i); };
+  P.enJeu = () => direct ? direct.enJeu() : dedans; P.lancer = v => direct ? direct.lancer(v) : w.postMessage({ lancer: v });
+  P.tick = (dt, allume) => {
+    if (direct) { direct.auto = P.auto; Object.assign(direct.keys, P.keys); const r = direct.tick(dt, allume); P.c = direct.c; P.dir = direct.dir; P.saut = direct.saut; return r; }
+    if (!allume) { if (allumee) { allumee = false; w.postMessage({ eteint: 1 }); } return false; } allumee = true; cumul += dt;
+    if (!attend) { attend = true; w.postMessage({ dt: min(.1, cumul), keys: { ...etatK, ...tape }, auto: P.auto }); cumul = 0; for (const k in tape) delete tape[k]; } const n = neuf; neuf = false; return n;
+  };
+  try { w = new Worker(new URL('jeu.js?v=784ce67e', import.meta.url), { type: 'module' }); w.onerror = secours; w.onmessage = ({ data: m }) => { if (m.mort) return secours(); if (m.son) return P.son?.(m.son); attend = false; P.c.close?.(); P.c = m.c; P.dir = m.dir; P.saut = m.saut; dedans = m.dedans; neuf = true; if (m.tour === tour && m.sel !== P.sel) { P.sel = m.sel; P.change?.(m.sel); } reveille(); }; w.postMessage({ E, police }); } catch { secours(); }
+  return P;
+}
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
+  let jeu = null, pret = null, tour = 0;
+  const naissance = async ({ E, police }) => { // les mêmes polices que la page
+    if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(2, 2).getContext('2d')?.roundRect || !self.fonts) throw 0; self.document = { createElement: () => new OffscreenCanvas(2, 2) };
+    const css = await (await fetch(police)).text(), L = [...css.matchAll(/@font-face\s*{([^}]*)}/g)].map(m => m[1]).filter(b => /U\+0000-00FF/i.test(b)), v = (b, k) => new RegExp(k + ':\\s*([^;]+);').exec(b)?.[1].trim();
+    if (!L.length) throw 0; await Promise.all(L.map(async b => { const f = new FontFace(v(b, 'font-family').replace(/['"]/g, ''), v(b, 'src').replace(/\s*format\([^)]*\)/, ''), { weight: v(b, 'font-weight') ?? '400', stretch: v(b, 'font-stretch') ?? '100%', style: 'normal' }); await f.load(); self.fonts.add(f); }));
+    jeu = creerJeu(E); jeu.son = son => postMessage({ son });
+  };
+  self.onmessage = async ({ data: m }) => {
+    if (m.E) { pret = naissance(m); pret.catch(() => postMessage({ mort: 1 })); return; } try { await pret; } catch { return; }
+    if ('choisir' in m) { jeu.choisir(m.choisir); tour = m.tour; } else if ('lancer' in m) jeu.lancer(m.lancer); else if (m.eteint) jeu.tick(0, false);
+    else { jeu.auto = m.auto; Object.assign(jeu.keys, m.keys); jeu.tick(m.dt, true); const c = jeu.c.transferToImageBitmap(); postMessage({ c, sel: jeu.sel, tour, dir: jeu.dir, saut: jeu.saut, dedans: jeu.enJeu() }, [c]); }
+  };
+}
+

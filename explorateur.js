@@ -10,7 +10,7 @@ function mesure() { // la console occupe la place laissée libre par le texte, q
 const change = e => { Object.assign(E, e); envoie?.({ etat: e }); };
 function choose(g) { const pick = E.pick === g ? null : g; change({ pick }); pieces.forEach(b => b.setAttribute('aria-pressed', b.dataset.p === pick)); const b = pieces.find(b => b.dataset.p === pick); texte.textContent = b ? b.dataset.t : texte.dataset.vide; }
 const recoit = m => { if (m.pret) { pret = true; voir(); } else if (m.info) infos = m.info; else if ('touche' in m) { if (m.touche) choose(m.touche); else if (E.pick) choose(E.pick); } };
-const dansLaPage = async () => { const { creer3D } = await import('./atelier.js?v=f6e8d70b'), a = await creer3D(canvas, { ...E }, m => m.mort ? perdu(m.mort) : recoit(m)); envoie = m => m.etat ? a.etat(m.etat) : m.touche ? a.touche(m.touche) : recoit({ info: a.info() }); envoie({ etat: { ...E } }); };
+const dansLaPage = async () => { const { creer3D } = await import('./atelier.js?v=784ce67e'), a = await creer3D(canvas, { ...E }, m => m.mort ? perdu(m.mort) : recoit(m)); envoie = m => m.etat ? a.etat(m.etat) : m.touche ? a.touche(m.touche) : recoit({ info: a.info() }); envoie({ etat: { ...E } }); };
 const perdu = e => { console.warn('3D', e); document.documentElement.classList.add('sans3d'); };
 function voir() { canvas.style.opacity = pret ? opacite : 0; const v = pret && opacite > .01; if (v !== E.visible) { canvas.style.visibility = v ? 'visible' : 'hidden'; if (v) mesure(); change({ visible: v }); } }
 export const montrer = o => { if (o === opacite) return; opacite = o; voir(); };
@@ -26,7 +26,7 @@ mesure(); addEventListener('resize', mesure); new ResizeObserver(mesure).observe
 await new Promise((fini, rate) => {
   const page = () => dansLaPage().then(fini, rate); if (!canvas.transferControlToOffscreen || typeof Worker === 'undefined' || new URLSearchParams(location.search).get('q') === 'page') { page(); return; }
   let w, pris = false, passe = false; const secours = e => { if (passe) return; passe = true; console.warn('fil 3D', e); w?.terminate(); envoie = null; pret = false; if (pris) { const c = canvas.cloneNode(); canvas.replaceWith(c); canvas = c; } E.visible = false; page(); };
-  try { w = new Worker(new URL('atelier.js?v=f6e8d70b', import.meta.url), { type: 'module' }); } catch (e) { secours(e); return; }
+  try { w = new Worker(new URL('atelier.js?v=784ce67e', import.meta.url), { type: 'module' }); } catch (e) { secours(e); return; }
   w.onerror = e => secours(e.message); w.onmessage = ({ data: m }) => { if (m.mort) secours(m.mort); else if (m.ok) { const t = canvas.transferControlToOffscreen(); pris = true; w.postMessage({ toile: t, E: { ...E } }, [t]); envoie = m => w.postMessage(m); } else { recoit(m); if (m.pret) fini(); } };
 });
 export const essai = { E, change, get infos() { envoie?.({ info: 1 }); return infos; } };

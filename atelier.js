@@ -31,7 +31,7 @@ const ecranL = new THREE.DirectionalLight('#dcd8ea', 0); ecranL.position.set(0, 
 // ---------- Textures et matières PBR
 const ici = u => new URL(u, import.meta.url).href, lireB = async u => { const p = await fetch(ici(u)); if (!p.ok) throw new Error(u); return p; };
 const tex = async (u, srgb, ch = 0) => { const b = await createImageBitmap(await (await lireB(u)).blob()), t = new THREE.Texture(b); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.y = -1; t.offset.y = 1; t.anisotropy = 8; t.channel = ch; t.needsUpdate = true; return t; }; // l'image arrive tête en bas : la texture est retournée
-const [data, wood, woodN, woodR, pcb, ombre, sol] = await Promise.all([lireB('console.json?v=f6e8d70b').then(r => r.json()), tex('noyer.jpg', 1), tex('noyer-n.jpg', 0), tex('noyer-r.jpg', 0), tex('carte.jpg', 1), tex('ombre.jpg', 0, 1), tex('sol.jpg', 0)]);
+const [data, wood, woodN, woodR, pcb, ombre, sol] = await Promise.all([lireB('console.json?v=784ce67e').then(r => r.json()), tex('noyer.jpg', 1), tex('noyer-n.jpg', 0), tex('noyer-r.jpg', 0), tex('carte.jpg', 1), tex('ombre.jpg', 0, 1), tex('sol.jpg', 0)]);
 for (const t of [wood, woodN, woodR, pcb, ombre, sol]) { renderer.initTexture(t); await souffle(); }
 const plan = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e3);   // plan de coupe : garde ce qui est derrière
 const U = { uCut: { value: 0 }, uPx: { value: 9 }, uMir: { value: 0 } };
@@ -177,7 +177,7 @@ function net() { if (!E.visible || dirty > 0 || E.tient) return; fin = true; con
 measure(); renderer.shadowMap.needsUpdate = true;
 const mats = names.flatMap(n => P[n].mats), prepare = async (c, t) => { for (const m of mats) etatMat(m, c, t); await renderer.compileAsync(scene, camera); await souffle(); };
 await prepare(false, false); frame(0); frame(0); dit({ pret: 1 }); prevT = performance.now() / 1000; reveille();
-const suite = (async () => { for (const [c, t] of [[true, false], [false, true], [true, true]]) { while (dirty > 0 && E.visible) await new Promise(f => setTimeout(f, 200)); const M = mats.map(m => [m.userData.coupe, m.transparent]); for (const m of mats) etatMat(m, c, t); const p = renderer.compileAsync(scene, camera); mats.forEach((m, i) => etatMat(m, ...M[i])); await p; } })().catch(() => { }); // coupe et transparence, prêtes avant le premier geste
+const suite = (async () => { for (const [c, t] of [[true, false], [false, true], [true, true]]) { while (dirty > 0 || !E.visible) await new Promise(f => setTimeout(f, 200)); const M = mats.map(m => [m.userData.coupe, m.transparent]); for (const m of mats) etatMat(m, c, t); const p = renderer.compileAsync(scene, camera); mats.forEach((m, i) => etatMat(m, ...M[i])); await p; } })().catch(() => { }); // coupe et transparence, prêtes avant le premier geste
 return { etat(e) { const tient = E.tient, v = E.visible; Object.assign(E, e); if (e.W) { fin = false; measure(); } if (e.visible !== undefined || !('tient' in e) || e.yaw !== undefined) dirty = Math.max(dirty, e.visible && !v ? 6 : 3); if (tient && !E.tient) { clearTimeout(pose); pose = setTimeout(net, 160); } last = prevu ? last : performance.now(); if (!prevu) prevT = performance.now() / 1000 - .016; reveille(); }, touche, info: () => ({ px: canvas.width, ratio, dirty, tri: renderer.info.render.triangles }) };
 }
 if (typeof document === 'undefined') { // dans le fil à part
