@@ -1,5 +1,5 @@
 // Les images de passage, lues par la puce vidéo et gardées sur la puce graphique. Tourne dans son propre fil (fond.js) quand l'appareil le permet.
-import { lire, video as lirePaquet } from './images.js?v=077d3211';
+import { lire, video as lirePaquet } from './images.js?v=69bda0eb';
 const FIXE = [1, 0, 0, 0, 1, 0], lerp = (a, b, t) => a + (b - a) * t;
 function calage(P, Q, pts) { // toute l'image glisse d'un bloc avec la caméra, entre deux images calculées : aucune pièce n'est déformée
   let xx = 0, xy = 0, yy = 0, x1 = 0, y1 = 0, n = 0; const S = [[0, 0, 0], [0, 0, 0]], v = (m, [x, y, z]) => { const w = m[8] * x + m[9] * y + m[10] * z + m[11]; return [((m[0] * x + m[1] * y + m[2] * z + m[3]) / w + 1) / 2, (1 - (m[4] * x + m[5] * y + m[6] * z + m[7]) / w) / 2]; };
@@ -9,7 +9,7 @@ function calage(P, Q, pts) { // toute l'image glisse d'un bloc avec la caméra, 
 }
 export function creerVideo(c, { pret, abandon }) {
   if (typeof VideoDecoder === 'undefined' || typeof EncodedVideoChunk === 'undefined') return null;
-  let gl, p, U, J = null, E = null, mort = false, perdu = false, verif = 2, dec = null, conf = '', rates = 0, attente = [], G = [], ici = 0, sens = 1, dernier = '', vu = false, prevu = false, copies = 0, tCopies = 0, pire = 0;
+  let gl, p, U, J = null, E = null, mort = false, perdu = false, verif = 2, dec = null, conf = '', rates = 0, attente = [], G = [], ici = 0, sens = 1, dernier = '', vu = false, prevu = false, copies = 0, tCopies = 0, pire = 0, tAvant = 0, tard = 0, trou = 0;
   const T = new Map(), S = new Map(), B = new Map(), enVol = new Set(), raf = self.requestAnimationFrame?.bind(self) ?? (f => setTimeout(() => f(performance.now()), 8)), reveille = () => { if (!prevu && !mort) { prevu = true; raf(tic); } };
   function graphique() {
     gl = c.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, desynchronized: false, powerPreference: 'high-performance' }); if (!gl) return false;
@@ -60,12 +60,12 @@ export function creerVideo(c, { pret, abandon }) {
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.t); gl.viewport(0, 0, w, h); gl.uniform4f(U.r, C[0] / W, C[1] / H, C[2] / W, C[3] / H); gl.uniform3f(U.m, A[0], A[1], A[2]); gl.uniform3f(U.n, A[3], A[4], A[5]); gl.uniform2f(U.e, 1 / o.w, 1 / o.h); gl.uniform1f(U.k, S.has(id) ? 0 : J.net); gl.uniform1f(U.b, Math.min(1, Math.max(0, (1 - (C[1] + C[3]) / H) / .03))); gl.drawArrays(gl.TRIANGLES, 0, 3); return true; }
     return false;
   }
-  function tic() { prevu = false; if (mort || perdu || !J) return; if (E) { const ok = dessine(); if (ok && !vu) { vu = true; pret(); } } copie(); if (mort) return; arrets(); sert(); if (attente.length || [...B.values()].some(q => q.bmp)) reveille(); }
+  function tic(t) { prevu = false; const d = t - tAvant; tAvant = t; if (d > 25 && d < 120) { tard++; trou = Math.max(trou, Math.round(d)); } if (mort || perdu || !J) return; if (E) { const ok = dessine(); if (ok && !vu) { vu = true; pret(); } } copie(); if (mort) return; arrets(); sert(); if (attente.length || [...B.values()].some(q => q.bmp)) reveille(); }
   return {
-    get mort() { return mort; }, get etat() { const e = { textures: T.size, arrets: S.size, prets: J ? `${G.length}/${J.groupes.flat().reduce((s, a) => s + Math.ceil((J.pas[a] - 1) / J.gop), 0)}` : '', copie: copies ? +(tCopies / copies).toFixed(1) : 0, pire: Math.round(pire) }; copies = tCopies = pire = 0; return e; },
+    get mort() { return mort; }, get etat() { const e = { textures: T.size, arrets: S.size, prets: J ? `${G.length}/${J.groupes.flat().reduce((s, a) => s + Math.ceil((J.pas[a] - 1) / J.gop), 0)}` : '', copie: copies ? +(tCopies / copies).toFixed(1) : 0, pire: Math.round(pire), tard, trou }; copies = tCopies = pire = 0; return e; },
     async jeu(j) { // nouveau format d'écran : tout est téléchargé d'avance, en commençant par ce qui est à l'écran
       vide(); G = []; J = j; vu = false; E = null; const L = j.groupes.map((as, i) => ({ as, i })), loin = q => Math.min(...q.as.map(a => Math.abs(j.rang[a] - ici)));
-      const suite = async () => { while (L.length && J === j && !mort) { L.sort((a, b) => loin(a) - loin(b)); if (j.eco && loin(L[0]) > 200) { await new Promise(r => setTimeout(r, 1500)); continue; } const q = L.shift(); let t; try { t = await lirePaquet(`${j.base}v/${j.f}${q.i}.json?v=077d3211`); } catch { if ((q.rate = (q.rate ?? 0) + 1) < 5) { L.push(q); await new Promise(r => setTimeout(r, 800 * q.rate)); } continue; } if (J !== j) return;
+      const suite = async () => { while (L.length && J === j && !mort) { L.sort((a, b) => loin(a) - loin(b)); if (j.eco && loin(L[0]) > 200) { await new Promise(r => setTimeout(r, 1500)); continue; } const q = L.shift(); let t; try { t = await lirePaquet(`${j.base}v/${j.f}${q.i}.json?v=69bda0eb`); } catch { if ((q.rate = (q.rate ?? 0) + 1) < 5) { L.push(q); await new Promise(r => setTimeout(r, 800 * q.rate)); } continue; } if (J !== j) return;
         for (const a of q.as) { const v = t[a]; let o = 0; for (let k = 0; k < v.t.length; k += j.gop) { const s = v.t.slice(k, k + j.gop); G.push({ i: j.rang[a] + 1 + k, n: s.length, o, t: s, d: v.d, codec: v.codec, avcC: v.avcC, cle: v.cle }); o += s.reduce((a, b) => a + b, 0); } } reveille(); } };
       suite(); suite();
     },
