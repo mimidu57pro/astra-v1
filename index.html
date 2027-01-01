@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Astra V1, console de salon</title><script>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{const q=new URLSearchParams(location.search);if(/^[0-9a-f]{8}$/.test(v)&&v!=='5e82b14d'&&q.get('v')!==v){q.set('v',v);location.replace('?'+q+location.hash)}}).catch(()=>{})</script>
+<title>Astra V1, console de salon</title><script>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{const q=new URLSearchParams(location.search);if(/^[0-9a-f]{8}$/.test(v)&&v!=='20a984c4'&&q.get('v')!==v){q.set('v',v);location.replace('?'+q+location.hash)}}).catch(()=>{})</script>
 <meta name="description" content="Astra V1, une console de jeux rétro de salon : façade en noyer gravé, coque à ailettes, sous Batocera.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
@@ -19,7 +19,7 @@ h1,h2{margin:0}h2{font:400 clamp(27px,2.75vw,44px)/1.12 'Krona One',Archivo,sans
 p{margin:0;text-wrap:pretty}a{color:inherit}
 #film,#fond{position:fixed;inset:0;width:100%;height:100lvh;z-index:0;pointer-events:none}
 #grain{position:fixed;inset:0;height:100lvh;z-index:2;pointer-events:none;opacity:.035;background:url(grain.png)}@media(min-resolution:2dppx){#grain{background-size:128px}}
-#voile{position:fixed;inset:0;height:100lvh;z-index:1;pointer-events:none;background:linear-gradient(#0b0706b0,#0b070600 110px)}
+#voile{position:fixed;inset:0 0 auto;height:110px;z-index:1;pointer-events:none;background:linear-gradient(#0b0706b0,#0b070600 110px)}
 #bas{display:none;position:fixed;left:0;right:0;top:0;height:120lvh;z-index:1;pointer-events:none;will-change:transform;transform:translate3d(0,58lvh,0);background:linear-gradient(#0b070600,#0b0706f0 18lvh)}
 #film,#fond,#voile,#grain{transform:translateZ(0)}
 #scene{position:fixed;inset:0;width:100%;height:100lvh;z-index:2;pointer-events:none;visibility:hidden;opacity:0}
@@ -62,7 +62,7 @@ section{position:relative}
 .pile .pas.on{opacity:1;visibility:visible;transform:none}
 #couches h2{font-size:clamp(30px,4vw,64px)}#couches .pas h2:after,#coupe h2:after{content:"";display:block;width:112px;height:17px;margin-top:18px;background:var(--b3)}
 #couches .centre{position:absolute;left:0;right:0;bottom:44px;max-width:none;text-align:center}
-#couches>div>.pile{max-width:min(520px,40vw)}#couches p{max-width:23em}@media(min-aspect-ratio:1/1){#coupe p{max-width:20em}}
+#couches>div>.pile{max-width:min(520px,40vw)}#couches p{max-width:23em}@media(min-aspect-ratio:1/1){#coupe p{max-width:20em}#couches p{max-width:min(23em,27vw)}#fabriquer .pas :is(h2,p,ul){max-width:min(430px,28vw)}}
 
 .panneau{display:grid;gap:18px}
 .lignes{display:grid;margin:4px 0 0;max-width:min(500px,39vw)!important}
@@ -162,7 +162,7 @@ footer p{color:var(--texte);font-size:15px;max-width:62ch;background:#0b0706e6;p
     <div class="pas"><h2>Façade</h2><p>Le noyer porte le logo, le voyant et le bouton. Un cadre en ABS en fait le tour.</p></div>
     <div class="pas"><h2>Capot</h2><p>Une double demi-coque à ailettes, rehaussée à l’arrière. Créée pour l’airflow.</p></div>
     <div class="pas"><h2>Ventilateur</h2><p>80 mm, en 12 V. Il pousse l’air frais vers la carte mère.</p></div>
-    <div class="pas"><h2>Lumière</h2><p>Une bande acrylique et le logo « ASTRA » en LED, pour un look soigné.</p></div>
+    <div class="pas"><h2>Lumière</h2><p>Une bande acrylique et le logo «&nbsp;ASTRA&nbsp;» en LED, pour un look soigné.</p></div>
     <div class="pas"><h2>Refroidisseur</h2><p>Conserve le refroidissement d’origine : ventilateur et double caloduc en cuivre.</p></div>
     <div class="pas"><h2>Mémoire</h2><p>2 × 8 Go (16 Go) de DDR4 3200 MHz, SO-DIMM.</p></div>
     <div class="pas"><h2>Carte mère</h2><p>Récupère celle de l’ordinateur d’origine, avec un processeur Intel Core i5 et une GeForce GTX 950M. Surélevée par 6 entretoises.</p></div>
@@ -233,7 +233,7 @@ footer p{color:var(--texte);font-size:15px;max-width:62ch;background:#0b0706e6;p
     <div class="pas"><h2>Ventilateur et capot droit</h2><p>Flèche du ventilateur vers l’intérieur. Attache les fils loin des pales.</p><p class="vis">4 vis M4 × 20</p></div>
     <div class="pas"><h2>Refermer</h2><p>Essaie tout capot ouvert, puis débranche. Les vis passent par-dessous, à travers les pattes de la façade et les grands patins, et tiennent le capot.</p><p class="vis">10 vis M3 × 35</p></div>
     <div class="pas"><h2>Loger la batterie</h2><p>Branche-la en dernier et glisse-la debout derrière le noyer, calée par de la mousse. Ferme la trappe.</p><p class="vis">4 vis M3 × 8</p></div>
-    <div class="pas"><h2>Première heure</h2><p>Lance un jeu GameCube et surveille les températures. Arrête si le processeur dépasse 90 °C ou la batterie 45 °C.</p><p><a href="plan3d/">Voir le plan 3D</a></p></div>
+    <div class="pas"><h2>Première heure</h2><p>Lance un jeu GameCube et surveille les températures. Arrête si le processeur dépasse 90&nbsp;°C ou la batterie 45&nbsp;°C.</p><p><a href="plan3d/">Voir le plan 3D</a></p></div>
   </div>
   <div class="rail"><button class="btn sobre" data-etape="-" aria-label="Étape précédente">←</button><output id="etape">1 / 14</output><button class="btn sobre" data-etape="+" aria-label="Étape suivante">→</button></div>
 </div></section>
@@ -262,7 +262,7 @@ footer p{color:var(--texte);font-size:15px;max-width:62ch;background:#0b0706e6;p
   const PIECES = [['lid_left', 'Capot', 'Deux moitiés à ailettes, tenues par dix vis cachées dessous.'], ['plank', 'Noyer', 'Une planche de 18 mm, gravée au laser, vissée par l’intérieur.'], ['cap', 'Bouton', 'Poussoir en métal, avec un petit voyant à côté.'], ['logo_face', 'Logo et lumière', 'Logo éclairé par deux LED blanches, ruban de 32 cm derrière deux bandes d’acrylique.'], ['fan', 'Ventilateur', '80 mm de côté, 15 mm d’épaisseur, 12 V.'], ['cooler', 'Refroidisseur', 'Turbine et caloducs d’origine du portable.'], ['board', 'Carte mère', 'Processeur, GTX 950M et 16 Go de mémoire.'], ['ssd', 'SSD', 'KingSpec P3 512 Go, 2,5 pouces, vissé par-dessous.'], ['regulator', '12 V', 'Régulateur du ventilateur, et ESP32-S3 pour la vitesse et les LED.'], ['ports', 'Prises', 'Plaque des ports et hub USB.'], ['tub_left', 'Bacs', 'Deux moitiés emboîtées et vissées.'], ['battery', 'Batterie', 'Celle du portable, debout derrière le noyer, avec une trappe par-dessous.']];
   $('#pieces').append(...PIECES.map(([p, n, t]) => { const b = document.createElement('button'); b.dataset.p = p; b.dataset.t = t; b.textContent = n; b.setAttribute('aria-pressed', false); return b; }));
   $('#fabriquer').addEventListener('pas', e => { $('#etape').textContent = `${e.detail + 1} / 14`; });
-  import('./film.js?v=784ce67e').catch(e => { console.error(e); document.documentElement.classList.add('sansfilm'); });
+  import('./film.js?v=b6560a1a').catch(e => { console.error(e); document.documentElement.classList.add('sansfilm'); });
 }
 </script>
 </body>

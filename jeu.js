@@ -258,13 +258,13 @@ export function creerConsole(E, { police, reveille }) {
   let w = null, direct = null, attend = false, neuf = false, cumul = 0, tour = 0, dedans = false, allumee = false;
   const secours = () => { if (direct) return; w?.terminate(); w = null; direct = creerJeu(E); direct.choisir(P.sel); direct.change = i => { P.sel = i; P.change?.(i); }; direct.son = f => P.son?.(f); reveille(); };
   P.choisir = i => { i = cl(i, 0, ETAPES.length - 1); if (i === P.sel) return; if (direct) return direct.choisir(i); P.sel = i; w.postMessage({ choisir: i, tour: ++tour }); P.change?.(i); };
-  P.enJeu = () => direct ? direct.enJeu() : dedans; P.lancer = v => direct ? direct.lancer(v) : w.postMessage({ lancer: v });
+  Object.defineProperty(P, 'local', { get: () => !!direct }); P.enJeu = () => direct ? direct.enJeu() : dedans; P.lancer = v => direct ? direct.lancer(v) : w.postMessage({ lancer: v });
   P.tick = (dt, allume) => {
     if (direct) { direct.auto = P.auto; Object.assign(direct.keys, P.keys); const r = direct.tick(dt, allume); P.c = direct.c; P.dir = direct.dir; P.saut = direct.saut; return r; }
     if (!allume) { if (allumee) { allumee = false; w.postMessage({ eteint: 1 }); } return false; } allumee = true; cumul += dt;
     if (!attend) { attend = true; w.postMessage({ dt: min(.1, cumul), keys: { ...etatK, ...tape }, auto: P.auto }); cumul = 0; for (const k in tape) delete tape[k]; } const n = neuf; neuf = false; return n;
   };
-  try { w = new Worker(new URL('jeu.js?v=784ce67e', import.meta.url), { type: 'module' }); w.onerror = secours; w.onmessage = ({ data: m }) => { if (m.mort) return secours(); if (m.son) return P.son?.(m.son); attend = false; P.c.close?.(); P.c = m.c; P.dir = m.dir; P.saut = m.saut; dedans = m.dedans; neuf = true; if (m.tour === tour && m.sel !== P.sel) { P.sel = m.sel; P.change?.(m.sel); } reveille(); }; w.postMessage({ E, police }); } catch { secours(); }
+  try { w = new Worker(new URL('jeu.js?v=b6560a1a', import.meta.url), { type: 'module' }); w.onerror = secours; w.onmessage = ({ data: m }) => { if (m.mort) return secours(); if (m.son) return P.son?.(m.son); attend = false; P.c.close?.(); P.c = m.c; P.dir = m.dir; P.saut = m.saut; dedans = m.dedans; neuf = true; if (m.tour === tour && m.sel !== P.sel) { P.sel = m.sel; P.change?.(m.sel); } reveille(); }; w.postMessage({ E, police }); } catch { secours(); }
   return P;
 }
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {

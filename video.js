@@ -1,8 +1,8 @@
 // Les images de passage, lues par la puce vidéo et gardées sur la puce graphique. Tourne dans son propre fil (fond.js) quand l'appareil le permet.
-import { lire, video as lirePaquet } from './images.js?v=784ce67e';
+import { lire, video as lirePaquet } from './images.js?v=b6560a1a';
 // Tout ce qui prend du temps (déballer un paquet, lire une grande image) se fait chez un assistant : ce fil ne fait qu'afficher
 let aide = null, nAide = 0; const attendA = new Map(), seul_ = () => { if (!aide) return; aide.terminate(); aide = null; for (const f of attendA.values()) f(undefined); attendA.clear(); };
-if (typeof Worker !== 'undefined') try { aide = new Worker(new URL('images.js?v=784ce67e', import.meta.url), { type: 'module' }); aide.onmessage = ({ data: [id, r] }) => { const f = attendA.get(id); attendA.delete(id); f?.(r); }; aide.onerror = seul_; } catch { aide = null; }
+if (typeof Worker !== 'undefined') try { aide = new Worker(new URL('images.js?v=b6560a1a', import.meta.url), { type: 'module' }); aide.onmessage = ({ data: [id, r] }) => { const f = attendA.get(id); attendA.delete(id); f?.(r); }; aide.onerror = seul_; } catch { aide = null; }
 const demande = async (u, quoi, sinon) => { if (aide) { const r = await new Promise(f => { attendA.set(++nAide, f); aide.postMessage([nAide, u, quoi]); }); if (r === null) throw new Error(u); if (r !== undefined) return r; } return sinon(); };
 const paquetDe = u => demande(u, 'paquet', () => lirePaquet(u)), fixeDe = async u => createImageBitmap(await lire(u));
 const FIXE = [1, 0, 0, 0, 1, 0], lerp = (a, b, t) => a + (b - a) * t;
@@ -17,18 +17,19 @@ function suivi(P, Q, pts) { // image plus lointaine : elle suit la caméra en pl
   for (let i = 0; i < n; i++) { x1 += A[i][0] / n; y1 += A[i][1] / n; x2 += B[i][0] / n; y2 += B[i][1] / n; } const r = .47; for (let i = 0; i < n; i++) { d += Math.hypot((A[i][0] - x1) * r, A[i][1] - y1); h += Math.hypot((B[i][0] - x2) * r, B[i][1] - y2); }
   const k = Math.min(1.6, Math.max(.6, h / d)); return isFinite(k + x1 + x2 + y1 + y2) ? [k, 0, x2 - k * x1, 0, k, y2 - k * y1] : FIXE;
 }
-export function creerVideo(c, { pret, abandon }) {
+export function creerVideo(c, { pret, abandon, sansTele }) {
   if (typeof VideoDecoder === 'undefined' || typeof EncodedVideoChunk === 'undefined') return null;
   let venteux = false, bouge = 0, gl, p, U, J = null, E = null, mort = false, perdu = false, verif = 2, dec = null, conf = '', rates = 0, attente = [], G = new Map(), allure = 0, iciA = 0, ici = 0, sens = 1, dernier = '', vu = false, prevu = false, copies = 0, tCopies = 0, pire = 0, tAvant = 0, tard = 0, trou = 0;
+  let pT = null, UT = null, teleB = null, teleT = null, teleN = 0, teleKo = false; const pouces = new Map(); // l'écran de la télé et les pouces
   const ecarts = [], T = new Map(), S = new Map(), B = new Map(), enVol = new Set(), raf = self.requestAnimationFrame?.bind(self) ?? (f => setTimeout(() => f(performance.now()), 8)), reveille = () => { if (!prevu && !mort) { prevu = true; raf(tic); } };
   let pa = null, UA = null, vaA = null, iA = null, nA = 0, quad = null;
   function graphique() {
     gl = c.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, desynchronized: false, powerPreference: 'high-performance' }); if (!gl) return false;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }; p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 p;uniform vec4 r;uniform vec3 m,n;varying highp vec2 v;void main(){vec3 q=vec3((vec2(p.x,1.-p.y)-r.xy)/r.zw,1.);v=vec2(dot(m,q),dot(n,q));gl_Position=vec4(p*2.-1.,0.,1.);}'));
-    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision highp float;varying highp vec2 v;uniform sampler2D a;uniform vec2 e;uniform float k,b;void main(){vec3 c=texture2D(a,v).rgb;if(k>0.){vec2 x=vec2(e.x,0.),y=vec2(0.,e.y);vec3 n=texture2D(a,v+x).rgb+texture2D(a,v-x).rgb+texture2D(a,v+y).rgb+texture2D(a,v-y).rgb-4.*c;c-=clamp(n*k,-.09,.09);}c=mix(c,vec3(.043,.027,.024),b*smoothstep(.86,.995,v.y));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.011;gl_FragColor=vec4(c,1.);}'));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision highp float;varying highp vec2 v;uniform sampler2D a;uniform vec2 e;uniform float k,b,h;void main(){vec3 c=texture2D(a,v).rgb;if(k>0.){vec2 x=vec2(e.x,0.),y=vec2(0.,e.y);vec3 n=texture2D(a,v+x).rgb+texture2D(a,v-x).rgb+texture2D(a,v+y).rgb+texture2D(a,v-y).rgb-4.*c;c-=clamp(n*k,-.09,.09);}if(h>0.&&v.y<.09){vec3 o=vec3(1.);for(int i=0;i<8;i++)o=min(o,texture2D(a,vec2(clamp(v.x+(float(i)-3.5)*.11,.02,.98),.004)).rgb);c=mix(o,c,smoothstep(0.,.09,v.y));}c=mix(c,vec3(.043,.027,.024),b*smoothstep(.86,.995,v.y));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.011;gl_FragColor=vec4(c,1.);}'));
     gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return false; gl.useProgram(p);
-    nA = 0; gl.bindBuffer(gl.ARRAY_BUFFER, quad = gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    nA = 0; pT = teleT = null; pouces.clear(); gl.bindBuffer(gl.ARRAY_BUFFER, quad = gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2, 0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     U = {}; for (const n of ['r', 'a', 'e', 'k', 'b', 'm', 'n']) U[n] = gl.getUniformLocation(p, n); gl.uniform1i(U.a, 0); return true;
   }
   try { if (!graphique()) return null; } catch { return null; }
@@ -47,11 +48,34 @@ export function creerVideo(c, { pret, abandon }) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawElements(gl.TRIANGLES, nA, gl.UNSIGNED_SHORT, 0); gl.disable(gl.BLEND);
     for (const i of [1, 2, 3]) gl.disableVertexAttribArray(i); gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   }
+  // ---------- La télé du salon : l'image du jeu posée dans l'écran avec la perspective de la caméra, puis les pouces. Même calque que le décor : rien ne glisse l'un sur l'autre
+  function preparerTele() {
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }; if (!gl.getExtension('OES_standard_derivatives')) return false; pT = gl.createProgram();
+    gl.attachShader(pT, sh(gl.VERTEX_SHADER, 'attribute vec2 p;uniform vec3 x,y,z;uniform vec2 d;varying highp vec2 v;void main(){v=p*(1.+2.*d)-d;vec3 q=vec3(v,1.);gl_Position=vec4(dot(x,q),dot(y,q),0.,dot(z,q));}'));
+    gl.attachShader(pT, sh(gl.FRAGMENT_SHADER, '#extension GL_OES_standard_derivatives:enable\nprecision highp float;varying highp vec2 v;uniform sampler2D a;uniform vec4 f;uniform float k,g;void main(){vec2 X=dFdx(v),Y=dFdy(v),b=clamp(min(v,1.-v)/vec2(length(vec2(X.x,Y.x)),length(vec2(X.y,Y.y)))+.5,0.,1.);float o=k*b.x*b.y,t=dot(gl_FragCoord.xy-f.xy,f.zw);vec3 c=texture2D(a,v).rgb;c=mix(c,vec3(1.,.945,.863),g*mix(.0784,.0196,clamp(t/.35,0.,1.))*clamp((.36-t)*100.,0.,1.));gl_FragColor=vec4(c*o,o);}'));
+    gl.bindAttribLocation(pT, 0, 'p'); gl.linkProgram(pT); if (!gl.getProgramParameter(pT, gl.LINK_STATUS)) { pT = null; return false; } UT = {}; for (const n of ['x', 'y', 'z', 'd', 'f', 'k', 'g', 'a']) UT[n] = gl.getUniformLocation(pT, n); gl.useProgram(pT); gl.uniform1i(UT.a, 0); gl.useProgram(p); return true;
+  }
+  const sansT = () => { teleKo = true; teleB?.close?.(); teleB = null; gl.useProgram(p); dernier = ''; sansTele?.(); };
+  function recoitTele() { // l'image la plus récente du jeu passe sur la puce graphique
+    if (!teleB || teleKo) return; const b = teleB; teleB = null; if (!pT && !preparerTele()) { b.close?.(); sansT(); return; }
+    try { envoie(teleT ??= { t: gl.createTexture() }, b); teleN++; if (teleN < 3 && gl.getError()) sansT(); } catch { sansT(); } b.close?.();
+  }
+  function tele() {
+    const { vue: m, C, W, H, w, h, tele: Q, mains } = E, X = r => [0, 1, 2].map(j => (2 * C[0] / W - 1 + C[2] / W) * r[2][j] + C[2] / W * r[0][j]), Y = r => [0, 1, 2].map(j => (1 - 2 * C[1] / H - C[3] / H) * r[2][j] + C[3] / H * r[1][j]);
+    const pose = (o, x, y, z, k, g, f) => { const t = Math.hypot(x[0], y[0]) / 2 * w / Math.max(1e-3, z[2]); gl.bindTexture(gl.TEXTURE_2D, o.t); gl.uniform3f(UT.x, ...x); gl.uniform3f(UT.y, ...y); gl.uniform3f(UT.z, ...z); const d = Math.min(.1, 4 / Math.max(40, t)); gl.uniform2f(UT.d, d, d); gl.uniform1f(UT.k, k); gl.uniform1f(UT.g, g); gl.uniform4f(UT.f, ...f); gl.drawArrays(gl.TRIANGLE_STRIP, 3, 4); };
+    gl.useProgram(pT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const [A, B, , D] = Q, r = [0, 1, 2].map(i => { const l = m.slice(i * 4, i * 4 + 4), v = (a, b) => l[0] * (a[0] - b[0]) + l[1] * (a[1] - b[1]) + l[2] * (a[2] - b[2]); return [v(B, A), v(D, A), l[0] * A[0] + l[1] * A[1] + l[2] * A[2] + l[3]]; }), x = X(r), y = Y(r), z = r[2];
+    const s = (u, v) => { const k = z[0] * u + z[1] * v + z[2]; return [((x[0] * u + x[1] * v + x[2]) / k + 1) / 2 * w, ((y[0] * u + y[1] * v + y[2]) / k + 1) / 2 * h]; }, a = s(0, 0), b = s(1, 1), dx = b[0] - a[0], dy = b[1] - a[1], n = dx * dx + dy * dy;
+    if (teleT?.w) pose(teleT, x, y, z, 1, 1, [a[0], a[1], dx / n, dy / n]);
+    for (const [u, k, r] of mains ?? []) { const o = pouces.get(u); if (!o) { const j = J, q = {}; pouces.set(u, q); fixeDe(j.base + j.f + '/' + u).then(b => { if (J === j && pouces.get(u) === q && !mort && !perdu) { q.t = gl.createTexture(); gl.useProgram(p); envoie(q, b); dernier = ''; reveille(); } b.close(); }, () => setTimeout(() => pouces.get(u) === q && pouces.delete(u), 1500)); } // les pouces : trois découpes de la même image
+      else if (o.w && k > .02) pose(o, [2 * r[2] * C[2] / W, 0, 2 * (C[0] + r[0] * C[2]) / W - 1], [0, -2 * r[3] * C[3] / H, 1 - 2 * (C[1] + r[1] * C[3]) / H], [0, 0, 1], k, 0, [0, 0, 0, 0]); }
+    gl.disable(gl.BLEND); gl.useProgram(p);
+  }
   const fini = () => { if (mort) return; mort = true; vide(); try { dec?.close(); } catch { } dec = null; abandon(); };
   c.addEventListener('webglcontextlost', e => { e.preventDefault(); perdu = true; T.clear(); S.clear(); }); c.addEventListener('webglcontextrestored', () => { dernier = ''; perdu = false; verif = 2; if (!graphique()) fini(); reveille(); });
   const envoie = (o, src) => { const t0 = performance.now(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.t); if (!o.w) for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); o.w = src.displayWidth ?? src.width; o.h = src.displayHeight ?? src.height; const d = performance.now() - t0; copies++; tCopies += d; pire = Math.max(pire, d); };
   const plusLoin = M => { let v = null, d = -1; for (const k of M.keys()) { const e = Math.abs(k - ici); if (e > d) { d = e; v = k; } } return [v, d]; };
-  function vide() { for (const f of attente) f.close(); attente = []; enVol.clear(); for (const b of B.values()) b.bmp?.close(); B.clear(); if (!perdu) for (const M of [T, S]) for (const o of M.values()) gl.deleteTexture(o.t); T.clear(); S.clear(); dernier = ''; }
+  function vide() { for (const f of attente) f.close(); attente = []; enVol.clear(); for (const b of B.values()) b.bmp?.close(); B.clear(); if (!perdu) for (const M of [T, S]) for (const o of M.values()) gl.deleteTexture(o.t); T.clear(); S.clear(); if (!perdu) for (const o of pouces.values()) if (o.t) gl.deleteTexture(o.t); pouces.clear(); dernier = ''; }
   function decodeur(g) {
     if (dec?.state === 'closed') dec = null;
     if (!dec) { conf = ''; dec = new VideoDecoder({ output: f => { rates = 0; if (mort || !enVol.size) { f.close(); return; } const k = num(f), l = [...enVol].find(l => k >= l.i && k < l.i + l.n); if (!l) { f.close(); return; } f.leger = l.leger; attente.push(f); if (++l.recu >= l.n) enVol.delete(l); reveille(); }, error: () => { dec = null; enVol.clear(); if (++rates > 6) fini(); else reveille(); } }); }
@@ -81,13 +105,13 @@ export function creerVideo(c, { pret, abandon }) {
   }
   function dessine() { // l'image calculée la plus proche déjà sur la puce, calée au pixel sur la caméra de l'instant
     const { r, n, x, vue, pts, C, W, H, w, h } = E, i = Math.round(x); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; dernier = ''; }
-    const [d0, d1] = J.chaines.find(c => r + i >= c[0] && r + i <= c[1]) ?? [r, r + n];
+    gl.uniform1f(U.h ??= gl.getUniformLocation(p, 'h'), C[1] > .5 && W > H ? 1 : 0); const [d0, d1] = J.chaines.find(c => r + i >= c[0] && r + i <= c[1]) ?? [r, r + n];
     for (let k = 0; k <= 64; k++) for (const j of k ? [i - k * sens, i + k * sens] : [i]) { const id = r + j, o = id >= d0 && id <= d1 && (S.get(id) ?? T.get(id)); if (!o) continue; // d'abord celle qu'on vient de passer : l'image n'avance jamais pour reculer ensuite
-      ecarts.push(Math.abs(j - x)); const A = Math.abs(j - x) < 1e-6 || Math.abs(j - x) > 24 || !vue || !J.cam[id] ? FIXE : (Math.abs(j - x) > 1.5 ? suivi : calage)(vue, J.cam[id], pts), cle = [id, S.has(id), o.leger, A, C, W, H, w, h].join(); const vent = vue && Math.abs(E.air) > .02; if (cle === dernier && !vent && !venteux) return true; dernier = cle; venteux = vent;
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.t); gl.viewport(0, 0, w, h); gl.uniform4f(U.r, C[0] / W, C[1] / H, C[2] / W, C[3] / H); gl.uniform3f(U.m, A[0], A[1], A[2]); gl.uniform3f(U.n, A[3], A[4], A[5]); gl.uniform2f(U.e, 1 / o.w, 1 / o.h); gl.uniform1f(U.k, S.has(id) ? 0 : J.net); gl.uniform1f(U.b, Math.min(1, Math.max(0, (1 - (C[1] + C[3]) / H) / .03))); gl.drawArrays(gl.TRIANGLES, 0, 3); if (vent) air(); return true; }
+      ecarts.push(Math.abs(j - x)); const A = Math.abs(j - x) < 1e-6 || Math.abs(j - x) > 24 || !vue || !J.cam[id] ? FIXE : (Math.abs(j - x) > 1.5 ? suivi : calage)(vue, J.cam[id], pts), cle = [id, S.has(id), o.leger, A, C, W, H, w, h, E.tele ? [teleN, E.mains] : 0].join(); const vent = vue && Math.abs(E.air) > .02; if (cle === dernier && !vent && !venteux) return true; dernier = cle; venteux = vent;
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.t); gl.viewport(0, 0, w, h); gl.uniform4f(U.r, C[0] / W, C[1] / H, C[2] / W, C[3] / H); gl.uniform3f(U.m, A[0], A[1], A[2]); gl.uniform3f(U.n, A[3], A[4], A[5]); gl.uniform2f(U.e, 1 / o.w, 1 / o.h); gl.uniform1f(U.k, S.has(id) ? 0 : J.net); gl.uniform1f(U.b, Math.min(1, Math.max(0, (1 - (C[1] + C[3]) / H) / .03))); gl.drawArrays(gl.TRIANGLES, 0, 3); if (E.tele && vue && pT) tele(); if (vent) air(); return true; }
     ecarts.push(99); return false;
   }
-  function tic(t) { prevu = false; if (vu && !nA && !perdu && J?.air && allure < .05) preparerAir(), gl.useProgram(p), gl.bindBuffer(gl.ARRAY_BUFFER, quad);  const d = t - tAvant; tAvant = t; if (d > 25 && d < 120) { tard++; trou = Math.max(trou, Math.round(d)); } if (mort || perdu || !J) return; allure = allure * .7 + Math.min(40, Math.abs(ici - iciA)) * .3; iciA = ici; if (E) { const ok = dessine(); if (ok && !vu) { vu = true; pret(); } } copie(); if (mort) return; arrets(); sert(); if (attente.length || allure > .05 || E?.air > .02 || [...B.values()].some(q => q.bmp)) reveille(); }
+  function tic(t) { prevu = false; if (vu && !nA && !perdu && J?.air && allure < .05) preparerAir(), gl.useProgram(p), gl.bindBuffer(gl.ARRAY_BUFFER, quad);  const d = t - tAvant; tAvant = t; if (d > 25 && d < 120) { tard++; trou = Math.max(trou, Math.round(d)); } if (mort || perdu || !J) return; allure = allure * .7 + Math.min(40, Math.abs(ici - iciA)) * .3; iciA = ici; recoitTele(); if (E) { const ok = dessine(); if (ok && !vu) { vu = true; pret(); } } copie(); if (mort) return; arrets(); sert(); if (attente.length || allure > .05 || E?.air > .02 || [...B.values()].some(q => q.bmp)) reveille(); }
   return {
     get mort() { return mort; }, get etat() { ecarts.sort((a, b) => a - b); const e = { ecart: ecarts.length ? [.5, .9, 1].map(q => +ecarts[Math.round((ecarts.length - 1) * q)].toFixed(1)).join(' ') : '', textures: T.size, arrets: S.size, prets: J ? `${[...G.values()].filter(s => s.plein).length}/${J.groupes.flat().reduce((s, a) => s + Math.ceil((J.pas[a] - 1) / J.gop), 0)}` : '', copie: copies ? +(tCopies / copies).toFixed(1) : 0, pire: Math.round(pire), tard, trou }; copies = tCopies = pire = tard = trou = 0; ecarts.length = 0; return e; },
     async jeu(j) { // nouveau format d'écran : tout est téléchargé d'avance, en commençant par ce qui est à l'écran
@@ -96,6 +120,7 @@ export function creerVideo(c, { pret, abandon }) {
         for (const a of q.as) { const v = t[a]; let o = 0; for (let k = 0; k < v.t.length; k += j.gop) { const s = v.t.slice(k, k + j.gop), i = j.rang[a] + 1 + k, g = { o, t: s, d: v.d, codec: v.codec, avcC: v.avcC, cle: v.cle }; let e = G.get(i); if (!e) G.set(i, e = { i, n: s.length }); e[q.leger ? 'leger' : 'plein'] = g; o += s.reduce((a, b) => a + b, 0); } } reveille(); } };
       suite(); suite();
     },
+    tele(b) { if (b === teleB) return; if (teleKo || mort) return b.close?.(); teleB?.close?.(); teleB = b; reveille(); },
     montre(e) { E = e; if (!prevu && performance.now() - tAvant > 60) { iciA = e.r + e.x; allure = 0; } if (ici !== e.r + e.x) bouge = performance.now(); ici = e.r + e.x; sens = e.sens; reveille(); }
   };
 }
