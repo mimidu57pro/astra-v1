@@ -1,15 +1,14 @@
 // Astra V1 : le défilement est un film. Chaque image a été calculée à l'avance en lancer de rayons ;
 // la page choisit la bonne, dessine les étiquettes et l'air par-dessus, et fait tourner le jeu sur la télé.
-import { creerVideo } from './video.js?v=50ca1a38';
-import { creerNatif } from './natif.js?v=50ca1a38';
-import { creerJeu, ETAPES } from './jeu.js?v=50ca1a38';
+import { creerVideo } from './video.js?v=69bda0eb';
+import { creerJeu, ETAPES } from './jeu.js?v=69bda0eb';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, etroit = matchMedia('(max-aspect-ratio:1/1)');
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], racine = document.documentElement;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 const toile = $('#film'), g = toile.getContext('2d');
 const COUL = ['#c23a1a', '#f0702a', '#f6b04a', '#f3e6cc'], NOIR = '#0b0706';
-const D = await fetch('film.json?v=50ca1a38').then(r => r.json());   // chaînes d'images, caméras, points d'accroche
+const D = await fetch('film.json?v=69bda0eb').then(r => r.json());   // chaînes d'images, caméras, points d'accroche
 
 // ---------- Les images : lues et décodées à part (images.js). On garde prêtes celles qui entourent la lecture
 let W = 1, H = 1, petit = false, F = 'd', dirty = 10, ici = 0, sens = 1, suite = [], rangDe = {}, tic = 0, enCours = 0, fond = 0;
@@ -21,10 +20,10 @@ const FIN = [{ m: 3, d: 2 }, { m: 2.25, d: 1.5 }, { m: 1.6, d: 1 }], saut = n =>
 const image = u => { let q = reserve.get(u); if (!q) reserve.set(u, q = { bmp: null, etat: 0, vu: -999, rate: 0 }); return q; };
 const attend = new Map(); let ouvrier = null, demandeN = 0, fil = Promise.resolve();
 const base = new URL('.', import.meta.url).href;
-try { ouvrier = new Worker(new URL('images.js?v=50ca1a38', import.meta.url), { type: 'module' }); } catch { }
+try { ouvrier = new Worker(new URL('images.js?v=69bda0eb', import.meta.url), { type: 'module' }); } catch { }
 const secours = () => { if (!ouvrier) return; ouvrier.terminate(); ouvrier = null; for (const f of attend.values()) f(undefined); attend.clear(); };
 if (ouvrier) { ouvrier.onmessage = ({ data: [id, r, ms] }) => { if (ms > 0) decodage = decodage ? decodage * .9 + ms * .1 : ms; const f = attend.get(id); attend.delete(id); f?.(r); }; ouvrier.onerror = secours; }
-const direct = async (u, seul) => { const { lire, clips } = await import('./images.js?v=50ca1a38'); if (seul === 'clip') return clips(u); const b = await lire(u); return seul === 'blob' ? b : seul ? 1 : (fil = fil.then(() => createImageBitmap(b), () => createImageBitmap(b))); };
+const direct = async (u, seul) => { const { lire } = await import('./images.js?v=69bda0eb'); const b = await lire(u); return seul ? 1 : (fil = fil.then(() => createImageBitmap(b), () => createImageBitmap(b))); };
 async function demande(u, seul) { // sans ouvrier, une image à la fois sur le fil principal
   if (ouvrier) { const r = await new Promise(f => { attend.set(++demandeN, f); ouvrier.postMessage([demandeN, u, seul]); }); if (r !== undefined) return r; }
   return direct(u, seul).catch(() => null);
@@ -49,29 +48,22 @@ let sale = true, fondPret = false, mesuresV = null; const arreteV = () => { if (
 let fondV = $('#fond'); const filV = fondV => {
   const v = creerVideo(fondV, { pret: pretV, abandon: arreteV }); return v && { fil: 0, jeu: v.jeu, montre: v.montre, demande: () => { mesuresV = v.etat; } };
 }, sansFil = () => { const c = fondV.cloneNode(); fondV.replaceWith(c); fondV = c; video = filV(c); if (!video) { video = {}; arreteV(); } else { F = ''; mesure = ''; measure(); } }; // sans fil à part, même affichage dans la page
-const enNatif = etroit.matches && D.natif?.m && !['images', 'page'].includes(force); // sur téléphone, de vraies vidéos ; sur ordinateur, l'image suit la molette
-let video = enNatif ? creerNatif($('#natif'), { lirePaquet: u => demande(u, 'clip'), lireImage: u => demande(u, 'blob'), reveille: () => { dirty = Math.max(dirty, 4); } }) : force === 'images' || (etroit.matches && !D.video?.m) ? null : (() => {
+let video = force === 'images' ? null : (() => {
   if (fondV.transferControlToOffscreen && typeof Worker !== 'undefined') try { // l'affichage vit dans son propre fil
-    if (force === 'page') throw 0; const w = new Worker(new URL('fond.js?v=50ca1a38', import.meta.url), { type: 'module' }), t = fondV.transferControlToOffscreen(); let fini = false; const stop = () => { if (!fini) { fini = true; w.terminate(); sansFil(); } }; w.onerror = stop; w.onmessage = ({ data: m }) => { if (m.pret) pretV(); else if (m.mort) stop(); else if (m.etat) mesuresV = m.etat; };
+    if (force === 'page') throw 0; const w = new Worker(new URL('fond.js?v=69bda0eb', import.meta.url), { type: 'module' }), t = fondV.transferControlToOffscreen(); let fini = false; const stop = () => { if (!fini) { fini = true; w.terminate(); sansFil(); } }; w.onerror = stop; w.onmessage = ({ data: m }) => { if (m.pret) pretV(); else if (m.mort) stop(); else if (m.etat) mesuresV = m.etat; };
     w.postMessage({ toile: t }, [t]); return { fil: 1, jeu: j => w.postMessage({ jeu: j }), montre: e => w.postMessage({ montre: e }), demande: () => w.postMessage({ etat: 1 }) };
   } catch { }
   return filV(fondV);
 })();
 const REPERES = [-190, 190].flatMap(x => [-150, 150].flatMap(y => [0, 82].map(z => [x, y, z]))), tailleV = [1, 1]; let dernierV = '';
-const segs = [], arretsN = []; { let p = 0; for (const c of D.chaines) c.forEach((a, j) => { arretsN.push({ id: a, pos: p }); if (j < c.length - 1) segs[p] = { a, b: c[j + 1], pos: p, i: p, n: D.natif?.m?.n[a] }; p++; }); } const posDe = Object.fromEntries(arretsN.map(q => [q.id, q.pos]));
-function planN(a, b, u) { // téléphone : la vidéo avance d'elle-même, la page ne fait que poser les étiquettes dessus
-  const n = a === b ? 0 : NB(a), x = u * n, M = D.cam.m, at = k => M[k <= 0 ? a : k >= n ? b : nom(a, k)], e = Math.floor(x), m0 = n ? at(e) : M[a], m1 = n ? at(e + 1) : m0; ici = rangDe[a] + x; if (m0 && m1) vue = m0.map((v, j) => lerp(v, m1[j], x - e));
-  if (video.joue) return true; video.place(posDe[a] + (u >= 1 ? 1 : 0), [cadre.x, cadre.y, cadre.w, cadre.h]); return video.fixe(u >= 1 ? b : a);
-}
-function planV(a, b, u) { if (enNatif) return planN(a, b, u); // dit au fil d'affichage quel instant montrer ; il choisit l'image calculée la plus proche et la cale sur la caméra
+function planV(a, b, u) { // dit au fil d'affichage quel instant montrer ; il choisit l'image calculée la plus proche et la cale sur la caméra
   const n = a === b ? 0 : NB(a), x = u * n, r = rangDe[a], M = D.cam[F], at = k => M[k >= n ? b : nom(a, k)]; ici = r + x; const e = Math.max(0, Math.min(n - 1, Math.floor(x))), m0 = n ? at(e) : M[a], m1 = n ? at(e + 1) : m0; if (m0 && m1) vue = m0.map((v, j) => lerp(v, m1[j], x - e));
   const C = [cadre.x, cadre.y, cadre.w, cadre.h], cle = [r, x, sens, C, W, H, tailleV].join(); if (cle !== dernierV) { dernierV = cle; video.montre({ r, n, x, sens, vue, pts: chaineDe[a] === 1 ? D.tele : REPERES, C, W, H, w: tailleV[0], h: tailleV[1] }); } return fondPret;
 }
 function choisirJeu() { // ordinateur en paysage, mobile en portrait
-  const f = etroit.matches ? 'm' : 'd'; petit = f === 'm'; if (f === F && suite.length) return; F = f; for (const q of reserve.values()) q.bmp?.close?.(); reserve.clear(); suite = []; fond = 0; rangDe = {}; const enV = video && (enNatif || D.video?.[f]); let i = 0; if (enNatif !== !!(f === 'm' && enNatif)) { location.reload(); return; }
+  const f = etroit.matches ? 'm' : 'd'; petit = f === 'm'; if (f === F && suite.length) return; F = f; for (const q of reserve.values()) q.bmp?.close?.(); reserve.clear(); suite = []; fond = 0; rangDe = {}; const enV = video && D.video?.[f]; let i = 0;
   for (const ch of D.chaines) ch.forEach((a, j) => { const n = NB(a); if (!enV || !j || j === ch.length - 1 || LUM[a]) suite.push({ u: a, i, stop: 1, tete: 1 }); rangDe[a] = i++; if (j < ch.length - 1) for (let k = 1; k < n; k++) { const u = nom(a, k); if (!enV) suite.push({ u, i, k, n, tete: k === 1 }); rangDe[u] = i++; } });
   for (const u of D.plus) suite.push({ u, i: rangDe[D.pres[u]] + .5, plus: 1, tete: 1 });
-  if (enNatif) { const par = {}; for (const q of segs) if (q) par[q.a] = q; video.jeu({ base, f, eco, groupes: D.natif.m.groupes, segs, par, arrets: arretsN }); return; }
   if (enV) { fondPret = false; dernierV = ''; const T = D.taille?.[f] ?? (f === 'm' ? [680, 1440] : [1280, 720]), cam = []; for (const u in D.cam[f]) if (u in rangDe) cam[rangDe[u]] = D.cam[f][u]; const lourd = T[0] * T[1] > 1.2e6; video.jeu({ base, f, eco, groupes: D.video[f], rang: rangDe, pas: Object.fromEntries(D.video[f].flat().map(a => [a, NB(a)])), arrets: D.chaines.flat().map(a => [rangDe[a], a]), cam, l: T[0], h: T[1], gop: D.gop ?? 8, net: lourd ? .08 : .2, nb: lourd ? 26 : 46, avant: lourd ? 9 : 18, apres: lourd ? 4 : 9 }); }
 }
 const chaineDe = Object.fromEntries(D.chaines.flatMap((c, i) => c.map(a => [a, i])));
@@ -108,40 +100,18 @@ function measure() { // la barre d'adresse du téléphone change la fenêtre san
   const w = innerWidth, h = toile.clientHeight || innerHeight, long = racine.scrollHeight, cle = [w, h, long, devicePixelRatio, niveau].join(); if (cle === mesure) return; mesure = cle;
   W = w; H = h; choisirJeu(); const net3 = Math.min(devicePixelRatio || 1, FIN[niveau][F]), pr = video && petit ? Math.min(net3, Math.max(1.5, 1000 / W)) : net3, tw = Math.round(W * pr), th = Math.round(H * pr); tailleV[0] = Math.round(W * net3); tailleV[1] = Math.round(H * net3); sale = true; tele.cle = ''; if (toile.width !== tw || toile.height !== th) { toile.width = tw; toile.height = th; } g.setTransform(pr, 0, 0, pr, 0, 0); g.imageSmoothingQuality = petit ? 'medium' : 'high'; keys = []; finPage = Math.max(1, long - H); piedY = pied.getBoundingClientRect().top + scrollY;
   for (const f of films) { const r = f.el.getBoundingClientRect(); f.a = r.top + scrollY; f.b = f.a + Math.max(0, r.height - H); const n = f.s.length; if (n === 1) { keys.push([f.a, f.s[0]]); if (f.b > f.a) keys.push([f.b, f.s[0]]); } else f.s.forEach((s, i) => keys.push([lerp(f.a, f.b, f.pos?.[i] ?? i / (n - 1)), s])); }
-  keys.sort((a, b) => a[0] - b[0]); if (enNatif && !lect) cur.y = pose1(measure.vu ? cur.y : scrollY); measure.vu = 1; dirty = 10;
+  keys.sort((a, b) => a[0] - b[0]); dirty = 10;
 }
 const VOILE = { hero: 58, heros: 58, pile: 74, ferme: 66, refermee: 60, jeu: 60, cotes: 34 }, jeu = creerJeu(etroit.matches ? .6 : 1); let avantY = 0, anime = false, voileY = -1, prevT = 0, snap = false, allumeT = 0, noirci = false, focus = null; const fondu = {}; let expl = null, explP = null;
 let cumulJeu = 0; const main = { g: 0, d: 0, s: 0 }, tele = { cle: '', zones: [] };
 
-// ---------- Téléphone : le doigt choisit l'arrêt, le mouvement se joue d'un trait à 60 images/s
-let lect = null, calme = 0, butAvant = 0; const noir = $('#noir'), SEUIL = .07, cadreEn = (a, b, t) => { const c = { ...cadre }; cadrer(a, b, t, 0); const r = [cadre.x, cadre.y, cadre.w, cadre.h]; Object.assign(cadre, c); return r; };
-const pose1 = y => { for (let i = 0; i < keys.length - 1; i++) { const [A, B] = [keys[i], keys[i + 1]]; if (A[1] !== B[1] && y > A[0] && y < B[0]) return y - A[0] < (B[0] - A[0]) / 2 ? A[0] : B[0] + .01; } return y; }; // jamais entre deux arrêts
-function avanceN(goal, dt, time) {
-  if (snap || reduce) { if (!lect) cur.y = pose1(goal); return; }
-  calme = goal === butAvant ? calme + dt : 0; butAvant = goal;
-  if (lect) { const L = lect; if (L.saut) { L.t += dt; if (L.t > .2 && !L.fait) { L.fait = 1; cur.y = pose1(goal); } L.u = 0; if (L.fait) { L.A = L.B = [cur.y, keys.findLast(k => k[0] <= cur.y + .5)?.[1] ?? keys[0][1]]; if (L.t > .3) { noir.style.opacity = 0; lect = null; } } return; }
-    const C = L.A[0] + SEUIL * (L.B[0] - L.A[0]), D_ = L.B[0] - SEUIL * (L.B[0] - L.A[0]);
-    if (L.coupe) { if (L.s > 0 ? goal < C : goal > D_) L.s = -L.s, [L.y0, L.y1] = [cur.y, L.s > 0 ? L.B[0] : L.A[0]], L.u0 = L.u; L.u = clamp(L.u + L.s * dt / .8); const k = L.s > 0 ? (L.u - L.u0) / (1 - L.u0 || 1) : (L.u0 - L.u) / (L.u0 || 1); cur.y = lerp(L.y0, L.y1, clamp(k)); if (L.u === (L.s > 0 ? 1 : 0)) fini(L); return; }
-    const p = video.avance(); L.u = L.s > 0 ? p : 1 - p; cur.y = lerp(L.y0, L.y1, clamp((p - L.p0) / (1 - L.p0 || 1))); if (p >= 1) { video.fin(); fini(L); return; }
-    if (L.s > 0 ? goal < C : goal > D_) { const de = cadreEn(L.A[1], L.B[1], ease(L.u)), vers = cadreEn(L.A[1], L.B[1], L.s > 0 ? 0 : 1); if (video.retourne(de, vers)) { L.s = -L.s; L.y0 = cur.y; L.y1 = L.s > 0 ? L.B[0] : L.A[0]; L.p0 = L.s > 0 ? L.u : 1 - L.u; } } return; }
-  const av = goal > cur.y, n = keys.length; let j = -1; if (av) { for (let i = 0; i < n - 1; i++) if (keys[i][0] >= cur.y - .6 && keys[i][1] !== keys[i + 1][1]) { j = i; break; } } else for (let i = n - 1; i > 0; i--) if (keys[i][0] <= cur.y + .6 && keys[i][1] !== keys[i - 1][1]) { j = i - 1; break; }
-  const libre = y => { cur.y = Math.abs(y - cur.y) < .4 ? y : lerp(cur.y, y, 1 - Math.exp(-dt * 24)); if (cur.y !== y) dirty = 3; }; if (j < 0) { libre(goal); return; }
-  const A = keys[j], B = keys[j + 1], h = B[0] - A[0]; if (av ? goal <= A[0] + SEUIL * h : goal >= B[0] - SEUIL * h) { libre(av ? Math.min(goal, A[0]) : Math.max(goal, B[0])); return; }
-  let passages = 0; for (let i = 0; i < n - 1; i++) if (keys[i][1] !== keys[i + 1][1] && (av ? i >= j && goal > keys[i + 1][0] - h * .3 : i <= j && goal < keys[i][0] + h * .3)) passages++;
-  dirty = 3; if (passages > 3) { if (calme > .07) { lect = { saut: 1, t: 0, A: [cur.y, keys[av ? j : j + 1][1]], u: 0 }; lect.B = lect.A; noir.style.opacity = 1; } return; } // un lien du menu : on y va directement
-  const s = av ? 1 : -1, y1 = av ? B[0] : A[0], L = { A, B, s, u: av ? 0 : 1, u0: av ? 0 : 1, p0: 0, y0: cur.y, y1 };
-  if (chaineDe[A[1]] !== chaineDe[B[1]]) { L.coupe = 1; lect = L; return; }
-  const de = cadreEn(A[1], B[1], av ? 0 : 1), vers = cadreEn(A[1], B[1], av ? 1 : 0); if (video.lance(A[1], s, passages > 1 ? 1.5 : 1, de, vers)) lect = L; else if ((avanceN.attend = (avanceN.attend ?? 0) + dt) > 2.5) { avanceN.attend = 0; lect = { saut: 1, t: 0, A: [cur.y, av ? A[1] : B[1]], u: 0 }; lect.B = lect.A; noir.style.opacity = 1; } if (lect) avanceN.attend = 0;
-}
-const fini = L => { cur.y = L.y1; lect = null; if (L.s > 0) cur.y += .01; };
-
 function frame(time) {
   const dt = Math.min(.05, Math.max(0, time - prevT)); prevT = time; tic++; const suit = (x, y, v = 9) => reduce || snap ? y : Math.abs(y - x) < .004 ? y : (dirty = Math.max(dirty, 2), lerp(x, y, 1 - Math.exp(-dt * v)));
-  const goal = scrollY; if (enNatif) avanceN(goal, dt, time); else cur.y = reduce || snap ? goal : lerp(cur.y, goal, 1 - Math.exp(-dt * (petit ? 24 : 12))); if (goal !== avantY) sens = goal > avantY ? 1 : -1; avantY = goal; if (enNatif) { if (lect) dirty = 3; } else if (Math.abs(cur.y - goal) < .4) cur.y = goal; else dirty = 3; anime = false;
-  let i = keys.findIndex(k => k[0] > cur.y); if (i < 0) i = keys.length; const A = lect ? lect.A : keys[Math.max(0, i - 1)], B = lect ? lect.B : keys[Math.min(keys.length - 1, i)], brut = lect ? lect.u : A === B ? 0 : clamp((cur.y - A[0]) / Math.max(1, B[0] - A[0])), a = A[1], b = B[1];
-  const coupe = a !== b && chaineDe[a] !== chaineDe[b] && (!enNatif || !!lect?.coupe), pause = clamp((brut - .06) / .88), raw = coupe || enNatif ? (enNatif && !lect && A !== B && a !== b ? Math.round(brut) : brut) : lerp(pause, ease(pause), .6), /* la console se pose un instant à chaque arrêt, sur l'image la plus fine */ acte = s => s === 'hero' || s === 'heros' ? 1 : 0, vie = reduce || petit ? 0 : lerp(acte(a), acte(b), raw); px = suit(px, mx * -9, 4); py = suit(py, my * -6, 4);
-  g.fillStyle = NOIR; let ok = true; const surV = video && !coupe; if (enNatif && toile.style.visibility !== (coupe || sale ? 'visible' : 'hidden')) toile.style.visibility = coupe || sale ? 'visible' : 'hidden'; const net = () => { if (surV) { if (sale) g.clearRect(0, 0, W, H); } else g.fillRect(0, 0, W, H); };
-  const scene = (x, y, u) => { if (x === y) u = 0; cadrer(x, y, ease(u), vie); if (u === 0) y = x; if (enNatif && u === 1) { x = y; u = 0; } if (!surV && D.cam[F][x]) matrice(x, y, u);
+  const goal = scrollY; cur.y = reduce || snap ? goal : lerp(cur.y, goal, 1 - Math.exp(-dt * (petit ? 24 : 12))); if (goal !== avantY) sens = goal > avantY ? 1 : -1; avantY = goal; if (Math.abs(cur.y - goal) < .4) cur.y = goal; else dirty = 3; anime = false;
+  let i = keys.findIndex(k => k[0] > cur.y); if (i < 0) i = keys.length; const A = keys[Math.max(0, i - 1)], B = keys[Math.min(keys.length - 1, i)], brut = A === B ? 0 : clamp((cur.y - A[0]) / Math.max(1, B[0] - A[0])), a = A[1], b = B[1];
+  const coupe = a !== b && chaineDe[a] !== chaineDe[b], pause = clamp((brut - .06) / .88), raw = coupe ? brut : lerp(pause, ease(pause), .6), /* la console se pose un instant à chaque arrêt, sur l'image la plus fine */ acte = s => s === 'hero' || s === 'heros' ? 1 : 0, vie = reduce || petit ? 0 : lerp(acte(a), acte(b), raw); px = suit(px, mx * -9, 4); py = suit(py, my * -6, 4);
+  g.fillStyle = NOIR; let ok = true; const surV = video && !coupe, net = () => { if (surV) { if (sale) g.clearRect(0, 0, W, H); } else g.fillRect(0, 0, W, H); };
+  const scene = (x, y, u) => { if (x === y) u = 0; cadrer(x, y, ease(u), vie); if (u === 0) y = x; if (!surV && D.cam[F][x]) matrice(x, y, u);
     const fige = !coupe && y === 'jeu' && x === 'jeu' && !snap && [cadre.x, cadre.y, cadre.w, W, H, niveau].join(), partiel = fige && fige === tele.cle && image('jeu').bmp; if (partiel) { g.save(); g.beginPath(); const e = toile.width / W; for (const [x, y, w, h] of tele.zones) { const a = Math.floor(x * e), b = Math.floor(y * e); g.rect(a / e, b / e, (Math.ceil((x + w) * e) - a) / e, (Math.ceil((y + h) * e) - b) / e); } g.clip(); } // bords calés sur les pixels, sinon un filet apparaît // au salon, seuls la télé et les pouces changent
     net(); const vu = surV ? planV(x, y, u) : plan(x, y, u); ok = vu && ok; ok = lumieres(x, y, u, dt) && ok; ecran(x, y, u, time, dt); if (partiel) g.restore();
     if (fige && !partiel && image('jeu').bmp && vue && D.mains[F]) { const Q = D.tele.map(p => ecr(...p)), X = Q.map(q => q[0]), Y = Q.map(q => q[1]), m = 3; tele.zones = [[Math.min(...X) - m, Math.min(...Y) - m, Math.max(...X) - Math.min(...X) + 2 * m, Math.max(...Y) - Math.min(...Y) + 2 * m], ...Object.values(D.mains[F]).map(r => [cadre.x + r[0] * cadre.w - 1, cadre.y + r[1] * cadre.h - 1, r[2] * cadre.w + 2, r[3] * cadre.h + 2])]; }
@@ -153,7 +123,7 @@ function frame(time) {
   if (ok && !racine.classList.contains('pret')) racine.classList.add('pret'); if (tic % 60 === 0) menage(); pompe();
   const cotesK = coupe ? (a === 'cotes' ? clamp(1 - raw * 9) : 0) : (a === 'cotes' ? 1 - raw : 0) + (b === 'cotes' ? raw : 0) || (a === 'cotes' ? 1 : 0); if (petit) { const bord = s => VOILE[s] ?? (chaineDe[s] === 1 ? 62 : 40); const v = Math.round(lerp(bord(a), bord(b), raw) * H / 100); if (v !== voileY) bas.style.transform = `translate3d(0,${voileY = v}px,0)`; } etiquettes(a, b, a === b ? 0 : raw, coupe); cotes(cotesK * (1 - Math.max(0, ...Object.values(fondu)))); textes();
   // l'explorateur, seule partie en 3D directe
-  const f = films.at(-1), pr = f.a - cur.y; if (pr < H * 7 && !explP && fondPret | !video) explP = import('./explorateur.js?v=50ca1a38').then(m => { expl = m; dirty = 10; }).catch(e => { console.error(e); racine.classList.add('sans3d'); });
+  const f = films.at(-1), pr = f.a - cur.y; if (pr < H * 7 && !explP && fondPret | !video) explP = import('./explorateur.js?v=69bda0eb').then(m => { expl = m; dirty = 10; }).catch(e => { console.error(e); racine.classList.add('sans3d'); });
   expl?.montrer(b === 'explorer' ? a === b ? 1 : clamp(raw * 4 - 3) : 0);
 }
 
@@ -283,7 +253,7 @@ addEventListener('scroll', () => { const y = scrollY; if (y !== yAvant) vers = y
 
 // ---------- Boucle : on ne dessine que si quelque chose bouge
 measure(); addEventListener('resize', measure); new ResizeObserver(measure).observe(document.body); addEventListener('scroll', () => { dirty = 4; }, { passive: true });
-let juge = !!force || enNatif, fixe = false, dernier = 0, lentes = 0, vues = 0, total = 0, avantMoy = 0, bonnes = 0;
+let juge = !!force, fixe = false, dernier = 0, lentes = 0, vues = 0, total = 0, avantMoy = 0, bonnes = 0;
 const boucle = ms => {
   requestAnimationFrame(boucle); if (fixe) return; const y = scrollY; if (dirty <= 0 || y >= piedY) { prevT = ms / 1000; dernier = 0; return; }
   if (petit && anime && y === cur.y && ms - dernier < 30) return; // à l'arrêt, la télé et l'air se contentent de 30 images par seconde
@@ -295,9 +265,9 @@ const boucle = ms => {
 };
 requestAnimationFrame(boucle);
 const pretes = async t => { fixe = snap = true; cur.y = scrollY; for (let i = 0; i < 400; i++) { frame(t); await new Promise(r => setTimeout(r, 25)); if (enCours === 0) break; } frame(t); frame(t + .05); };
-window.astra = { arretsY: () => arrets(), get lect() { return lect; }, get video() { return video && { etat: enNatif ? video.etat : mesuresV, demande: video.demande }; }, get niveau() { return niveau; }, get decodage() { return decodage; }, LUM, films, jeu, joue, cur, pretes, reserve, get explP() { return explP; }, get expl() { return expl; }, libre() { fixe = snap = false; dirty = 10; } };
+window.astra = { get video() { return video && { etat: mesuresV, demande: video.demande }; }, get niveau() { return niveau; }, get decodage() { return decodage; }, LUM, films, jeu, joue, cur, pretes, reserve, get explP() { return explP; }, get expl() { return expl; }, libre() { fixe = snap = false; dirty = 10; } };
 
 // ---------- ?mesure dans l'adresse : la fluidité réelle de chaque rubrique, pour régler le site sur un vrai téléphone
 if (new URLSearchParams(location.search).has('mesure')) { const o = document.body.appendChild(document.createElement('pre')); o.style.cssText = 'position:fixed;left:8px;right:8px;top:64px;z-index:99;margin:0;padding:8px 10px;background:#000c;color:#ffd9a0;font:11.5px/1.4 ui-monospace,monospace;border-radius:8px;pointer-events:none;white-space:pre-wrap'; const R = new Map(); let p = 0, y0 = scrollY;
   const f = t => { const y = scrollY, d = t - p; if (p && y !== y0 && d < 1500) { const q = films.findLast(f => f.a - H * .5 <= y)?.el.id ?? 'haut', k = y >= piedY ? 'pied' : q, r = R.get(k) ?? { n: 0, t: 0, tard: 0, pire: 0 }; r.n++; r.t += d; if (d > 25) r.tard++; r.pire = Math.max(r.pire, d); R.set(k, r); } y0 = y; p = t; requestAnimationFrame(f); }; requestAnimationFrame(f);
-  setInterval(() => { const e = mesuresV, i3 = expl?.essai.infos; video?.demande(); const L = [...R].map(([k, r]) => `${k.padEnd(10)}${String(Math.round(1000 * r.n / r.t)).padStart(4)}/s  ${String(r.tard).padStart(3)} sur ${String(r.n).padEnd(4)} pire ${Math.round(r.pire)}`); o.textContent = [`rubrique  images  en retard    ms`, ...L, enNatif ? (q => `vidéo : ${q.perdues} images perdues sur ${q.vues}, ${q.sauts} sauts`)(video.etat) : video && e ? `vidéo ${e.prets}${video.fil ? ' à part' : ' page'}, retards ${e.tard}, pire ${e.trou}` : 'images séparées', `niveau ${niveau}, ${tailleV[0]} px, 3D ${i3 ? i3.px + ' px ' + i3.ratio.toFixed(2) : 'non'}`].join('\n'); }, 500); }
+  setInterval(() => { const e = mesuresV, i3 = expl?.essai.infos; video?.demande(); const L = [...R].map(([k, r]) => `${k.padEnd(10)}${String(Math.round(1000 * r.n / r.t)).padStart(4)}/s  ${String(r.tard).padStart(3)} sur ${String(r.n).padEnd(4)} pire ${Math.round(r.pire)}`); o.textContent = [`rubrique  images  en retard    ms`, ...L, video && e ? `vidéo ${e.prets}${video.fil ? ' à part' : ' page'}, retards ${e.tard}, pire ${e.trou}` : 'images séparées', `niveau ${niveau}, ${tailleV[0]} px, 3D ${i3 ? i3.px + ' px ' + i3.ratio.toFixed(2) : 'non'}`].join('\n'); }, 500); }
