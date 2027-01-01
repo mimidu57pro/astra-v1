@@ -1,5 +1,5 @@
 // Les images de passage, lues par la puce vidéo et gardées sur la puce graphique. Tourne dans son propre fil (fond.js) quand l'appareil le permet.
-import { lire, video as lirePaquet } from './images.js?v=4e98cbb7';
+import { lire, video as lirePaquet } from './images.js?v=e1c4e5c4';
 const FIXE = [1, 0, 0, 0, 1, 0], lerp = (a, b, t) => a + (b - a) * t;
 function calage(P, Q, pts) { // toute l'image glisse d'un bloc avec la caméra, entre deux images calculées : aucune pièce n'est déformée
   let xx = 0, xy = 0, yy = 0, x1 = 0, y1 = 0, n = 0; const S = [[0, 0, 0], [0, 0, 0]], v = (m, [x, y, z]) => { const w = m[8] * x + m[9] * y + m[10] * z + m[11]; return [((m[0] * x + m[1] * y + m[2] * z + m[3]) / w + 1) / 2, (1 - (m[4] * x + m[5] * y + m[6] * z + m[7]) / w) / 2]; };
@@ -15,10 +15,10 @@ export function creerVideo(c, { pret, abandon }) {
     gl = c.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, desynchronized: false, powerPreference: 'high-performance' }); if (!gl) return false;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }; p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 p;uniform vec4 r;uniform vec3 m,n;varying highp vec2 v;void main(){vec3 q=vec3((vec2(p.x,1.-p.y)-r.xy)/r.zw,1.);v=vec2(dot(m,q),dot(n,q));gl_Position=vec4(p*2.-1.,0.,1.);}'));
-    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision highp float;varying highp vec2 v;uniform sampler2D a;uniform vec2 e;uniform float k;void main(){vec3 c=texture2D(a,v).rgb;if(k>0.){vec2 x=vec2(e.x,0.),y=vec2(0.,e.y);vec3 n=texture2D(a,v+x).rgb+texture2D(a,v-x).rgb+texture2D(a,v+y).rgb+texture2D(a,v-y).rgb-4.*c;c-=clamp(n*k,-.09,.09);}c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.011;gl_FragColor=vec4(c,1.);}'));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision highp float;varying highp vec2 v;uniform sampler2D a;uniform vec2 e;uniform float k,b;void main(){vec3 c=texture2D(a,v).rgb;if(k>0.){vec2 x=vec2(e.x,0.),y=vec2(0.,e.y);vec3 n=texture2D(a,v+x).rgb+texture2D(a,v-x).rgb+texture2D(a,v+y).rgb+texture2D(a,v-y).rgb-4.*c;c-=clamp(n*k,-.09,.09);}c=mix(c,vec3(.043,.027,.024),b*smoothstep(.86,.995,v.y));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.011;gl_FragColor=vec4(c,1.);}'));
     gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return false; gl.useProgram(p);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    U = {}; for (const n of ['r', 'a', 'e', 'k', 'm', 'n']) U[n] = gl.getUniformLocation(p, n); gl.uniform1i(U.a, 0); return true;
+    U = {}; for (const n of ['r', 'a', 'e', 'k', 'b', 'm', 'n']) U[n] = gl.getUniformLocation(p, n); gl.uniform1i(U.a, 0); return true;
   }
   try { if (!graphique()) return null; } catch { return null; }
   const fini = () => { if (mort) return; mort = true; vide(); try { dec?.close(); } catch { } dec = null; abandon(); };
@@ -57,7 +57,7 @@ export function creerVideo(c, { pret, abandon }) {
     const { r, n, x, vue, pts, C, W, H, w, h } = E, i = Math.round(x); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; dernier = ''; }
     for (let k = 0; k <= Math.max(n, 1); k++) for (const j of k ? [i - k * sens, i + k * sens] : [i]) { const id = r + j, o = j >= 0 && j <= n && (S.get(id) ?? T.get(id)); if (!o) continue;
       const A = Math.abs(j - x) < 1e-6 || Math.abs(j - x) > 1.5 || !vue || !J.cam[id] ? FIXE : calage(vue, J.cam[id], pts), cle = [id, S.has(id), A, C, W, H, w, h].join(); if (cle === dernier) return true; dernier = cle;
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.t); gl.viewport(0, 0, w, h); gl.uniform4f(U.r, C[0] / W, C[1] / H, C[2] / W, C[3] / H); gl.uniform3f(U.m, A[0], A[1], A[2]); gl.uniform3f(U.n, A[3], A[4], A[5]); gl.uniform2f(U.e, 1 / o.w, 1 / o.h); gl.uniform1f(U.k, S.has(id) ? 0 : J.net); gl.drawArrays(gl.TRIANGLES, 0, 3); return true; }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.t); gl.viewport(0, 0, w, h); gl.uniform4f(U.r, C[0] / W, C[1] / H, C[2] / W, C[3] / H); gl.uniform3f(U.m, A[0], A[1], A[2]); gl.uniform3f(U.n, A[3], A[4], A[5]); gl.uniform2f(U.e, 1 / o.w, 1 / o.h); gl.uniform1f(U.k, S.has(id) ? 0 : J.net); gl.uniform1f(U.b, Math.min(1, Math.max(0, (1 - (C[1] + C[3]) / H) / .03))); gl.drawArrays(gl.TRIANGLES, 0, 3); return true; }
     return false;
   }
   function tic() { prevu = false; if (mort || perdu || !J) return; if (E) { const ok = dessine(); if (ok && !vu) { vu = true; pret(); } } copie(); if (mort) return; arrets(); sert(); if (attente.length || [...B.values()].some(q => q.bmp)) reveille(); }
@@ -65,7 +65,7 @@ export function creerVideo(c, { pret, abandon }) {
     get mort() { return mort; }, get etat() { const e = { textures: T.size, arrets: S.size, prets: J ? `${G.length}/${J.groupes.flat().reduce((s, a) => s + Math.ceil((J.pas[a] - 1) / J.gop), 0)}` : '', copie: copies ? +(tCopies / copies).toFixed(1) : 0, pire: Math.round(pire) }; copies = tCopies = pire = 0; return e; },
     async jeu(j) { // nouveau format d'écran : tout est téléchargé d'avance, en commençant par ce qui est à l'écran
       vide(); G = []; J = j; vu = false; E = null; const L = j.groupes.map((as, i) => ({ as, i })), loin = q => Math.min(...q.as.map(a => Math.abs(j.rang[a] - ici)));
-      const suite = async () => { while (L.length && J === j && !mort) { L.sort((a, b) => loin(a) - loin(b)); if (j.eco && loin(L[0]) > 200) { await new Promise(r => setTimeout(r, 1500)); continue; } const q = L.shift(); let t; try { t = await lirePaquet(`${j.base}v/${j.f}${q.i}.json?v=4e98cbb7`); } catch { if ((q.rate = (q.rate ?? 0) + 1) < 5) { L.push(q); await new Promise(r => setTimeout(r, 800 * q.rate)); } continue; } if (J !== j) return;
+      const suite = async () => { while (L.length && J === j && !mort) { L.sort((a, b) => loin(a) - loin(b)); if (j.eco && loin(L[0]) > 200) { await new Promise(r => setTimeout(r, 1500)); continue; } const q = L.shift(); let t; try { t = await lirePaquet(`${j.base}v/${j.f}${q.i}.json?v=e1c4e5c4`); } catch { if ((q.rate = (q.rate ?? 0) + 1) < 5) { L.push(q); await new Promise(r => setTimeout(r, 800 * q.rate)); } continue; } if (J !== j) return;
         for (const a of q.as) { const v = t[a]; let o = 0; for (let k = 0; k < v.t.length; k += j.gop) { const s = v.t.slice(k, k + j.gop); G.push({ i: j.rang[a] + 1 + k, n: s.length, o, t: s, d: v.d, codec: v.codec, avcC: v.avcC, cle: v.cle }); o += s.reduce((a, b) => a + b, 0); } } reveille(); } };
       suite(); suite();
     },
