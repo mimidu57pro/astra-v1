@@ -264,7 +264,7 @@ export function creerConsole(E, { police, reveille }) {
     if (!allume) { if (allumee) { allumee = false; w.postMessage({ eteint: 1 }); } return false; } allumee = true; cumul += dt;
     if (!attend) { attend = true; w.postMessage({ dt: min(.1, cumul), keys: { ...etatK, ...tape }, auto: P.auto }); cumul = 0; for (const k in tape) delete tape[k]; } const n = neuf; neuf = false; return n;
   };
-  try { w = new Worker(new URL('jeu.js?v=b6560a1a', import.meta.url), { type: 'module' }); w.onerror = secours; w.onmessage = ({ data: m }) => { if (m.mort) return secours(); if (m.son) return P.son?.(m.son); attend = false; P.c.close?.(); P.c = m.c; P.dir = m.dir; P.saut = m.saut; dedans = m.dedans; neuf = true; if (m.tour === tour && m.sel !== P.sel) { P.sel = m.sel; P.change?.(m.sel); } reveille(); }; w.postMessage({ E, police }); } catch { secours(); }
+  try { w = new Worker(new URL('jeu.js?v=504ef6cd', import.meta.url), { type: 'module' }); w.onerror = secours; w.onmessage = ({ data: m }) => { if (m.mort) return secours(); if (m.son) return P.son?.(m.son); attend = false; P.c.close?.(); P.c = m.c; P.dir = m.dir; P.saut = m.saut; dedans = m.dedans; neuf = true; if (m.tour === tour && m.sel !== P.sel) { P.sel = m.sel; P.change?.(m.sel); } reveille(); }; w.postMessage({ E, police }); } catch { secours(); }
   return P;
 }
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {

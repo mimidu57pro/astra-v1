@@ -1,8 +1,8 @@
 // Les images de passage, lues par la puce vidéo et gardées sur la puce graphique. Tourne dans son propre fil (fond.js) quand l'appareil le permet.
-import { lire, video as lirePaquet } from './images.js?v=b6560a1a';
+import { lire, video as lirePaquet } from './images.js?v=504ef6cd';
 // Tout ce qui prend du temps (déballer un paquet, lire une grande image) se fait chez un assistant : ce fil ne fait qu'afficher
 let aide = null, nAide = 0; const attendA = new Map(), seul_ = () => { if (!aide) return; aide.terminate(); aide = null; for (const f of attendA.values()) f(undefined); attendA.clear(); };
-if (typeof Worker !== 'undefined') try { aide = new Worker(new URL('images.js?v=b6560a1a', import.meta.url), { type: 'module' }); aide.onmessage = ({ data: [id, r] }) => { const f = attendA.get(id); attendA.delete(id); f?.(r); }; aide.onerror = seul_; } catch { aide = null; }
+if (typeof Worker !== 'undefined') try { aide = new Worker(new URL('images.js?v=504ef6cd', import.meta.url), { type: 'module' }); aide.onmessage = ({ data: [id, r] }) => { const f = attendA.get(id); attendA.delete(id); f?.(r); }; aide.onerror = seul_; } catch { aide = null; }
 const demande = async (u, quoi, sinon) => { if (aide) { const r = await new Promise(f => { attendA.set(++nAide, f); aide.postMessage([nAide, u, quoi]); }); if (r === null) throw new Error(u); if (r !== undefined) return r; } return sinon(); };
 const paquetDe = u => demande(u, 'paquet', () => lirePaquet(u)), fixeDe = async u => createImageBitmap(await lire(u));
 const FIXE = [1, 0, 0, 0, 1, 0], lerp = (a, b, t) => a + (b - a) * t;
