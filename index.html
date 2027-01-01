@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Astra V1, console de salon</title><script>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{const q=new URLSearchParams(location.search);if(/^[0-9a-f]{8}$/.test(v)&&v!=='38546533'&&q.get('v')!==v){q.set('v',v);location.replace('?'+q+location.hash)}}).catch(()=>{})</script>
+<title>Astra V1, console de salon</title><script>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{const q=new URLSearchParams(location.search);if(/^[0-9a-f]{8}$/.test(v)&&v!=='59682270'&&q.get('v')!==v){q.set('v',v);location.replace('?'+q+location.hash)}}).catch(()=>{})</script>
 <meta name="description" content="Astra V1, une console de jeux rétro de salon : façade en noyer gravé, coque à ailettes, sous Batocera.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
@@ -28,7 +28,7 @@ p{margin:0;text-wrap:pretty}a{color:inherit}
 #tags>*{position:absolute;left:0;top:0;visibility:hidden;padding:6px 15px;border-radius:99px;background:var(--texte);color:var(--encre);font-size:15px;font-weight:650;line-height:1.6;text-decoration:none;white-space:nowrap}
 #tags a{pointer-events:auto}#tags a:hover{background:var(--orange)}
 #tags .cote{background:var(--fond);color:var(--texte);font-size:18px;padding:2px 10px;font-variant-numeric:tabular-nums}
-#traits path{fill:none;stroke:var(--ambre);stroke-width:1.4}#traits circle{fill:var(--orange)}#traits .cote{stroke:var(--texte);stroke-width:1.6}
+#traits{visibility:hidden}
 
 header{position:fixed;inset:0 0 auto;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px var(--g);pointer-events:none}
 header>*{pointer-events:auto}
@@ -41,7 +41,7 @@ nav a:hover{background:var(--texte);color:var(--encre)}
 .cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 section{position:relative}
 .film>div{position:fixed;inset:0;height:100svh;z-index:4;padding:90px var(--g) 44px;display:flex;flex-direction:column;justify-content:center;gap:18px;pointer-events:none;opacity:0;visibility:hidden}
-.film>div>*{max-width:min(430px,33vw)}
+.film>div>*{max-width:min(430px,33vw)}.film.pres>div{will-change:opacity}@media(pointer:coarse){.film.pres>div,.film.pres .pas.pres{visibility:visible!important;will-change:opacity,transform}.pas.pres:not(.on) *{pointer-events:none!important}}
 .film>div.vif :is(a,button,input,details,summary,.panneau,#manip){pointer-events:auto}
 .film.d>div{align-items:flex-end}
 .film p{color:#e6d4b6;font-size:18px}
@@ -79,8 +79,6 @@ section{position:relative}
 .ecran-d{width:min(400px,30vw)}.ecran-d h3{margin:0 0 6px;font:400 20px/1.2 'Krona One',Archivo,sans-serif;letter-spacing:-.03em}.ecran-d p{font-size:15.5px;line-height:1.42;min-height:5.7em}.ecran-d .btns{display:flex;align-items:center;gap:8px;margin-top:8px}.ecran-d .btn{min-height:42px;padding:8px 16px}.ecran-d output{min-width:4.2em;text-align:center;font-variant-numeric:tabular-nums;color:var(--doux);font-size:15px}
 #batocera{position:absolute;top:290vh}#fiche{scroll-margin-top:-65vh}
 /* arrêts : le défilement se pose sur l'image la plus fine de chaque rubrique */
-.cran{position:absolute;left:0;width:1px;height:1px;pointer-events:none}
-@media(hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference){html{scroll-snap-type:y proximity}.cran,footer{scroll-snap-align:start;scroll-snap-stop:always}.cran.libre{scroll-snap-stop:normal}}
 .duo{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
 #interrupteur{position:fixed;left:0;top:0;z-index:5;border:0;border-radius:50%;background:none;cursor:pointer;visibility:hidden}#interrupteur:hover{box-shadow:0 0 0 2px #f6b04a}
 header .mot{display:flex;align-items:center;gap:12px}#voyant{width:7px;height:7px;border-radius:50%;background:#3a1c0c;box-shadow:inset 0 1px 1px #0008}#voyant.on{background:radial-gradient(circle,#fff3dc 0 22%,#ffb45e 48%,#ff7416);box-shadow:0 0 3px 1px #ff8a2ad0,0 0 11px 3px #ff741670,0 0 30px 8px #ff741630;transition:background .08s,box-shadow .25s}
@@ -138,7 +136,7 @@ footer p{color:var(--texte);font-size:15px;max-width:62ch;background:#0b0706e6;p
 <h1 class="cache">Astra V1</h1>
 <canvas id="fond" aria-hidden="true"></canvas><canvas id="film" aria-hidden="true"></canvas><div id="voile"></div><div id="bas"></div><canvas id="scene" aria-hidden="true"></canvas><div id="grain"></div>
 <div id="attente" role="progressbar" aria-label="Chargement des images"><svg viewBox="-.02 -.02 5.72 1.04" aria-hidden="true"><use href="#mot"/></svg></div>
-<svg id="traits" aria-hidden="true"></svg><div id="tags"></div><button id="interrupteur" type="button" aria-label="Bouton de la console" title="Allumer ou éteindre"></button>
+<canvas id="traits" aria-hidden="true"></canvas><div id="tags"></div><button id="interrupteur" type="button" aria-label="Bouton de la console" title="Allumer ou éteindre"></button>
 
 <main>
 <section class="film" id="haut" data-s="hero heros"><div>
@@ -264,7 +262,7 @@ footer p{color:var(--texte);font-size:15px;max-width:62ch;background:#0b0706e6;p
   const PIECES = [['lid_left', 'Capot', 'Deux moitiés à ailettes, tenues par dix vis cachées dessous.'], ['plank', 'Noyer', 'Une planche de 18 mm, gravée au laser, vissée par l’intérieur.'], ['cap', 'Bouton', 'Poussoir en métal, avec un petit voyant à côté.'], ['logo_face', 'Logo et lumière', 'Logo éclairé par deux LED blanches, ruban de 32 cm derrière deux bandes d’acrylique.'], ['fan', 'Ventilateur', '80 mm de côté, 15 mm d’épaisseur, 12 V.'], ['cooler', 'Refroidisseur', 'Turbine et caloducs d’origine du portable.'], ['board', 'Carte mère', 'Processeur, GTX 950M et 16 Go de mémoire.'], ['ssd', 'SSD', 'KingSpec P3 512 Go, 2,5 pouces, vissé par-dessous.'], ['regulator', '12 V', 'Régulateur du ventilateur, et ESP32-S3 pour la vitesse et les LED.'], ['ports', 'Prises', 'Plaque des ports et hub USB.'], ['tub_left', 'Bacs', 'Deux moitiés emboîtées et vissées.'], ['battery', 'Batterie', 'Celle du portable, debout derrière le noyer, avec une trappe par-dessous.']];
   $('#pieces').append(...PIECES.map(([p, n, t]) => { const b = document.createElement('button'); b.dataset.p = p; b.dataset.t = t; b.textContent = n; b.setAttribute('aria-pressed', false); return b; }));
   $('#fabriquer').addEventListener('pas', e => { $('#etape').textContent = `${e.detail + 1} / 14`; });
-  import('./film.js?v=69bda0eb').catch(e => { console.error(e); document.documentElement.classList.add('sansfilm'); });
+  import('./film.js?v=f6e8d70b').catch(e => { console.error(e); document.documentElement.classList.add('sansfilm'); });
 }
 </script>
 </body>

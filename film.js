@@ -1,14 +1,14 @@
 // Astra V1 : le défilement est un film. Chaque image a été calculée à l'avance en lancer de rayons ;
 // la page choisit la bonne, dessine les étiquettes et l'air par-dessus, et fait tourner le jeu sur la télé.
-import { creerVideo } from './video.js?v=69bda0eb';
-import { creerJeu, ETAPES } from './jeu.js?v=69bda0eb';
+import { creerVideo } from './video.js?v=f6e8d70b';
+import { creerJeu, ETAPES } from './jeu.js?v=f6e8d70b';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, etroit = matchMedia('(max-aspect-ratio:1/1)');
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], racine = document.documentElement;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 const toile = $('#film'), g = toile.getContext('2d');
 const COUL = ['#c23a1a', '#f0702a', '#f6b04a', '#f3e6cc'], NOIR = '#0b0706';
-const D = await fetch('film.json?v=69bda0eb').then(r => r.json());   // chaînes d'images, caméras, points d'accroche
+const D = await fetch('film.json?v=f6e8d70b').then(r => r.json());   // chaînes d'images, caméras, points d'accroche
 
 // ---------- Les images : lues et décodées à part (images.js). On garde prêtes celles qui entourent la lecture
 let W = 1, H = 1, petit = false, F = 'd', dirty = 10, ici = 0, sens = 1, suite = [], rangDe = {}, tic = 0, enCours = 0, fond = 0;
@@ -16,14 +16,14 @@ const reserve = new Map(), eco = navigator.connection?.saveData;   // nom → { 
 // ---------- Qualité : trois niveaux, tous faits de vraies images. 0 haute, 1 moyenne, 2 légère
 const N_ = navigator, coeurs = N_.hardwareConcurrency || 4, memoire = N_.deviceMemory || 8, reseau = N_.connection?.effectiveType || '4g', force = new URLSearchParams(location.search).get('q');
 let niveau = force ? { haute: 0, moyenne: 1, legere: 2 }[force] ?? 0 : eco || /2g/.test(reseau) || coeurs <= 2 || memoire <= 2 ? 2 : reseau === '3g' || (memoire <= 4 && coeurs <= 4) ? 1 : 0, decodage = 0;
-const FIN = [{ m: 3, d: 2 }, { m: 2.25, d: 1.5 }, { m: 1.6, d: 1 }], saut = n => niveau === 0 ? 1 : niveau === 1 ? (n >= 32 ? 2 : 1) : Math.max(1, Math.round(n / 16)); // une image sur combien
+const FIN = [{ m: 3, d: 2 }, { m: 2.25, d: 1.5 }, { m: 1.6, d: 1 }], saut = n => !video && D.double?.[F] ? Math.max(2, sautN(n)) : sautN(n), sautN = n => niveau === 0 ? 1 : niveau === 1 ? (n >= 32 ? 2 : 1) : Math.max(1, Math.round(n / 16)); // une image sur combien
 const image = u => { let q = reserve.get(u); if (!q) reserve.set(u, q = { bmp: null, etat: 0, vu: -999, rate: 0 }); return q; };
 const attend = new Map(); let ouvrier = null, demandeN = 0, fil = Promise.resolve();
 const base = new URL('.', import.meta.url).href;
-try { ouvrier = new Worker(new URL('images.js?v=69bda0eb', import.meta.url), { type: 'module' }); } catch { }
+try { ouvrier = new Worker(new URL('images.js?v=f6e8d70b', import.meta.url), { type: 'module' }); } catch { }
 const secours = () => { if (!ouvrier) return; ouvrier.terminate(); ouvrier = null; for (const f of attend.values()) f(undefined); attend.clear(); };
 if (ouvrier) { ouvrier.onmessage = ({ data: [id, r, ms] }) => { if (ms > 0) decodage = decodage ? decodage * .9 + ms * .1 : ms; const f = attend.get(id); attend.delete(id); f?.(r); }; ouvrier.onerror = secours; }
-const direct = async (u, seul) => { const { lire } = await import('./images.js?v=69bda0eb'); const b = await lire(u); return seul ? 1 : (fil = fil.then(() => createImageBitmap(b), () => createImageBitmap(b))); };
+const direct = async (u, seul) => { const { lire } = await import('./images.js?v=f6e8d70b'); const b = await lire(u); return seul ? 1 : (fil = fil.then(() => createImageBitmap(b), () => createImageBitmap(b))); };
 async function demande(u, seul) { // sans ouvrier, une image à la fois sur le fil principal
   if (ouvrier) { const r = await new Promise(f => { attend.set(++demandeN, f); ouvrier.postMessage([demandeN, u, seul]); }); if (r !== undefined) return r; }
   return direct(u, seul).catch(() => null);
@@ -50,7 +50,7 @@ let fondV = $('#fond'); const filV = fondV => {
 }, sansFil = () => { const c = fondV.cloneNode(); fondV.replaceWith(c); fondV = c; video = filV(c); if (!video) { video = {}; arreteV(); } else { F = ''; mesure = ''; measure(); } }; // sans fil à part, même affichage dans la page
 let video = force === 'images' ? null : (() => {
   if (fondV.transferControlToOffscreen && typeof Worker !== 'undefined') try { // l'affichage vit dans son propre fil
-    if (force === 'page') throw 0; const w = new Worker(new URL('fond.js?v=69bda0eb', import.meta.url), { type: 'module' }), t = fondV.transferControlToOffscreen(); let fini = false; const stop = () => { if (!fini) { fini = true; w.terminate(); sansFil(); } }; w.onerror = stop; w.onmessage = ({ data: m }) => { if (m.pret) pretV(); else if (m.mort) stop(); else if (m.etat) mesuresV = m.etat; };
+    if (force === 'page') throw 0; const w = new Worker(new URL('fond.js?v=f6e8d70b', import.meta.url), { type: 'module' }), t = fondV.transferControlToOffscreen(); let fini = false; const stop = () => { if (!fini) { fini = true; w.terminate(); sansFil(); } }; w.onerror = stop; w.onmessage = ({ data: m }) => { if (m.pret) pretV(); else if (m.mort) stop(); else if (m.etat) mesuresV = m.etat; };
     w.postMessage({ toile: t }, [t]); return { fil: 1, jeu: j => w.postMessage({ jeu: j }), montre: e => w.postMessage({ montre: e }), demande: () => w.postMessage({ etat: 1 }) };
   } catch { }
   return filV(fondV);
@@ -64,7 +64,7 @@ function choisirJeu() { // ordinateur en paysage, mobile en portrait
   const f = etroit.matches ? 'm' : 'd'; petit = f === 'm'; if (f === F && suite.length) return; F = f; for (const q of reserve.values()) q.bmp?.close?.(); reserve.clear(); suite = []; fond = 0; rangDe = {}; const enV = video && D.video?.[f]; let i = 0;
   for (const ch of D.chaines) ch.forEach((a, j) => { const n = NB(a); if (!enV || !j || j === ch.length - 1 || LUM[a]) suite.push({ u: a, i, stop: 1, tete: 1 }); rangDe[a] = i++; if (j < ch.length - 1) for (let k = 1; k < n; k++) { const u = nom(a, k); if (!enV) suite.push({ u, i, k, n, tete: k === 1 }); rangDe[u] = i++; } });
   for (const u of D.plus) suite.push({ u, i: rangDe[D.pres[u]] + .5, plus: 1, tete: 1 });
-  if (enV) { fondPret = false; dernierV = ''; const T = D.taille?.[f] ?? (f === 'm' ? [680, 1440] : [1280, 720]), cam = []; for (const u in D.cam[f]) if (u in rangDe) cam[rangDe[u]] = D.cam[f][u]; const lourd = T[0] * T[1] > 1.2e6; video.jeu({ base, f, eco, groupes: D.video[f], rang: rangDe, pas: Object.fromEntries(D.video[f].flat().map(a => [a, NB(a)])), arrets: D.chaines.flat().map(a => [rangDe[a], a]), cam, l: T[0], h: T[1], gop: D.gop ?? 8, net: lourd ? .08 : .2, nb: lourd ? 26 : 46, avant: lourd ? 9 : 18, apres: lourd ? 4 : 9 }); }
+  if (enV) { fondPret = false; dernierV = ''; const T = D.taille?.[f] ?? (f === 'm' ? [680, 1440] : [1280, 720]), cam = []; for (const u in D.cam[f]) if (u in rangDe) cam[rangDe[u]] = D.cam[f][u]; const lourd = T[0] * T[1] > 1.2e6; video.jeu({ base, f, eco, groupes: D.video[f], rang: rangDe, pas: Object.fromEntries(D.video[f].flat().map(a => [a, NB(a)])), arrets: D.chaines.flat().map(a => [rangDe[a], a]), cam, chaines: D.chaines.map(c => [rangDe[c[0]], rangDe[c.at(-1)]]), legers: D.leger?.[f] ?? [], l: T[0], h: T[1], gop: D.gop ?? 8, net: lourd ? .08 : .2, nb: lourd ? 26 : 46, avant: lourd ? 12 : 18, apres: lourd ? 3 : 9 }); }
 }
 const chaineDe = Object.fromEntries(D.chaines.flatMap((c, i) => c.map(a => [a, i])));
 
@@ -95,6 +95,7 @@ function eventail(p, avant, apres) {
 
 // ---------- Défilement → suite d'arrêts
 let keys = []; const films = $$('.film').map(el => ({ el, box: el.querySelector(':scope > div'), pas: [...el.querySelectorAll('.pas')], a: 0, b: 0, s: el.dataset.s.split(' '), pos: el.dataset.p?.split(' ').map(Number), seuils: el.dataset.t?.split(' ').map(Number) })), cur = { y: scrollY };
+for (const f of films) f.pas.forEach((e, q) => e.classList.toggle('pres', q < 2 || q === f.pas.length - 1));
 let mesure = '', finPage = 1, piedY = 1e9; const pied = $('footer'), jauge = $('#jauge'), bas = $('#bas');
 function measure() { // la barre d'adresse du téléphone change la fenêtre sans cesse : on ne refait que ce qui a vraiment bougé
   const w = innerWidth, h = toile.clientHeight || innerHeight, long = racine.scrollHeight, cle = [w, h, long, devicePixelRatio, niveau].join(); if (cle === mesure) return; mesure = cle;
@@ -121,9 +122,9 @@ function frame(time) {
   if (!coupe) air(((a === 'air' ? 1 - raw : 0) + (b === 'air' ? raw : 0)) || (a === 'air' && b === 'air' ? 1 : 0), time);
   sale = coupe || chaineDe[a] === 1 || Object.values(LUM).some(L => L.k > 0) || a === 'air' || b === 'air' || Object.values(fondu).some(v => v > .01);
   if (ok && !racine.classList.contains('pret')) racine.classList.add('pret'); if (tic % 60 === 0) menage(); pompe();
-  const cotesK = coupe ? (a === 'cotes' ? clamp(1 - raw * 9) : 0) : (a === 'cotes' ? 1 - raw : 0) + (b === 'cotes' ? raw : 0) || (a === 'cotes' ? 1 : 0); if (petit) { const bord = s => VOILE[s] ?? (chaineDe[s] === 1 ? 62 : 40); const v = Math.round(lerp(bord(a), bord(b), raw) * H / 100); if (v !== voileY) bas.style.transform = `translate3d(0,${voileY = v}px,0)`; } etiquettes(a, b, a === b ? 0 : raw, coupe); cotes(cotesK * (1 - Math.max(0, ...Object.values(fondu)))); textes();
+  const cotesK = coupe ? (a === 'cotes' ? clamp(1 - raw * 9) : 0) : (a === 'cotes' ? 1 - raw : 0) + (b === 'cotes' ? raw : 0) || (a === 'cotes' ? 1 : 0); if (petit) { const bord = s => VOILE[s] ?? (chaineDe[s] === 1 ? 62 : 40); const v = Math.round(lerp(bord(a), bord(b), raw) * H / 100); if (v !== voileY) bas.style.transform = `translate3d(0,${voileY = v}px,0)`; } etiquettes(a, b, a === b ? 0 : raw, coupe); cotes(cotesK * (1 - Math.max(0, ...Object.values(fondu)))); trace(); textes();
   // l'explorateur, seule partie en 3D directe
-  const f = films.at(-1), pr = f.a - cur.y; if (pr < H * 7 && !explP && fondPret | !video) explP = import('./explorateur.js?v=69bda0eb').then(m => { expl = m; dirty = 10; }).catch(e => { console.error(e); racine.classList.add('sans3d'); });
+  const f = films.at(-1), pr = f.a - cur.y; if (pr < H * 7 && !explP && fondPret | !video) explP = import('./explorateur.js?v=f6e8d70b').then(m => { expl = m; dirty = 10; }).catch(e => { console.error(e); racine.classList.add('sans3d'); });
   expl?.montrer(b === 'explorer' ? a === b ? 1 : clamp(raw * 4 - 3) : 0);
 }
 
@@ -194,30 +195,37 @@ function textes() {
   const y = cur.y;
   for (const f of films) {
     const k = clamp((y - (f.a - H * .30)) / (H * .22)) * clamp((f.b + H * .30 - y) / (H * .22)), o = f.el.id === 'haut' ? clamp((f.a + H * .34 - y) / (H * .24)) : f.el.id === 'explorer' ? clamp((y - (f.a - H * .3)) / (H * .22)) : k;
+    const pres = y > f.a - H * 1.6 && y < f.b + H * 1.6; if (f.pres !== pres) f.el.classList.toggle('pres', f.pres = pres); // le texte qui vient est peint d'avance, il n'y a plus qu'à l'éclairer
     if (f.o !== o) { f.o = o; f.box.style.opacity = o; f.box.style.visibility = o > .02 ? 'visible' : 'hidden'; f.box.classList.toggle('vif', o > .6); }
-    if (f.pas.length && o > 0) { const u = clamp((y - f.a) / Math.max(1, f.b - f.a)) * (f.pas.length - 1), i = Math.round(u + (f.el.dataset.avance ? .3 : 0)), j = f.seuils ? f.seuils.filter(v => v <= (y - f.a) / Math.max(1, f.b - f.a)).length : Math.min(f.pas.length - 1, i); if (f.i !== j) { f.i = j; f.pas.forEach((e, q) => e.classList.toggle('on', q === j)); f.el.dispatchEvent(new CustomEvent('pas', { detail: j })); } }
+    if (f.pas.length && o > 0) { const u = clamp((y - f.a) / Math.max(1, f.b - f.a)) * (f.pas.length - 1), i = Math.round(u + (f.el.dataset.avance ? .3 : 0)), j = f.seuils ? f.seuils.filter(v => v <= (y - f.a) / Math.max(1, f.b - f.a)).length : Math.min(f.pas.length - 1, i); if (f.i !== j) { f.i = j; f.pas.forEach((e, q) => { e.classList.toggle('on', q === j); e.classList.toggle('pres', Math.abs(q - j) <= 1); }); f.el.dispatchEvent(new CustomEvent('pas', { detail: j })); } }
   }
  jauge.style.transform = `translate3d(${((clamp(y / finPage) - 1) * 100).toFixed(2)}%,0,0)`;
 }
 
 // ---------- Étiquettes et cotes, dessinées par-dessus l'image
-const NS = 'http://www.w3.org/2000/svg', layer = $('#tags'), svg = $('#traits');
+const layer = $('#tags'), calque = $('#traits'), gt = calque.getContext('2d'); let traitsVus = false;
+const TRAIT = { fil: '#f6b04a', rond: '#f0702a', cote: '#f3e6cc' }, traits = []; // tracés sur un calque de la puce graphique : redessiner un grand SVG à chaque image coûtait trop cher
+function trace() {
+  const n = Math.min(3, devicePixelRatio || 1), w = Math.round(W * n), h = Math.round(H * n); if (!traits.length) { if (traitsVus) { traitsVus = false; calque.style.visibility = 'hidden'; } return; }
+  if (calque.width !== w || calque.height !== h) { calque.width = w; calque.height = h; } gt.setTransform(n, 0, 0, n, 0, 0); gt.clearRect(0, 0, W, H); for (const [c, l, k, P, r] of traits) { gt.globalAlpha = k; if (r) { gt.fillStyle = c; gt.beginPath(); gt.arc(P[0], P[1], r, 0, 7); gt.fill(); } else { gt.strokeStyle = c; gt.lineWidth = l; gt.beginPath(); for (const L of P) L.forEach((p, i) => gt[i ? 'lineTo' : 'moveTo'](p[0], p[1])); gt.stroke(); } }
+  traits.length = 0; if (!traitsVus) { traitsVus = true; calque.style.visibility = 'visible'; }
+}
 const TAGS = { pile: D.pile, coupe1: [[[95, -30, 40], 'Ventilateur 80 mm'], [[-30, -30, 22], 'Carte mère'], [[-110, -30, 55], 'Capot à ailettes']], coupe2: [[[-131, 78, 34], 'Turbine d’origine'], [[-60, 74, 28], 'Caloducs en cuivre'], [[110, 74, 16], 'SSD']] };
-const tags = Object.entries(TAGS).flatMap(([set, l]) => l.map(([p, txt, id]) => { const e = document.createElement(id ? 'a' : 'span'); if (id) e.href = '#c-' + id; e.textContent = txt; layer.append(e); const l = document.createElementNS(NS, 'path'), d = document.createElementNS(NS, 'circle'); d.setAttribute('r', 3.5); svg.append(l, d); return { set, p, e, l, d }; }));
+const tags = Object.entries(TAGS).flatMap(([set, l]) => l.map(([p, txt, id]) => { const e = document.createElement(id ? 'a' : 'span'); if (id) e.href = '#c-' + id; e.textContent = txt; layer.append(e); return { set, p, e }; }));
 function etiquettes(a, b, t, coupe) {
   for (const set in TAGS) {
     const k = coupe ? 0 : clamp((a === set ? 1 - t * 5 : 0) + (b === set && a !== b ? t * 5 - 4 : 0)), L = TAGS[set].tags ??= tags.filter(q => q.set === set), montre = !!(!(petit && set !== 'pile') && k > .02 && vue); if (!montre && L.cache) continue; L.cache = !montre;
-    for (const q of L) { q.e.style.opacity = q.l.style.opacity = q.d.style.opacity = k; q.e.style.visibility = q.l.style.visibility = q.d.style.visibility = montre ? 'visible' : 'hidden'; } if (!montre) continue;
+    for (const q of L) { q.e.style.opacity = k; q.e.style.visibility = montre ? 'visible' : 'hidden'; } if (!montre) continue;
     const Q = L.map(q => { const w = ecr(...q.p); return { q, x: w[0], y: w[1] }; });
     const deux = set === 'pile'; Q.sort((m, n) => m.y - n.y); const col = deux ? [Q.filter((_, i) => i % 2 === 0), Q.filter((_, i) => i % 2)] : [[], Q], gx = petit ? 14 : Math.max(24, W / 2 - 560);
-    if (deux) col.forEach((c, side) => { let y = 100; c.forEach(m => { m.ly = Math.max(y, m.y - 6); y = m.ly + (petit ? 40 : 54); const w = m.q.w ??= m.q.e.offsetWidth, x = side ? W - gx - w : gx, ex = side ? x - 6 : x + w + 6; m.q.e.style.transform = `translate(${x}px,${m.ly - 18}px)`; m.q.l.setAttribute('d', `M${ex} ${m.ly}H${lerp(ex, m.x, .4)}L${m.x} ${m.y}`); m.q.d.setAttribute('cx', m.x); m.q.d.setAttribute('cy', m.y); }); });
-    else Q.sort((m, n) => m.x - n.x).forEach((m, i) => { const ly = H * .2 + (i % 2) * 48, w = m.q.w ??= m.q.e.offsetWidth, x = clamp(m.x - w / 2, 16, W - w - 16); m.q.e.style.transform = `translate(${x}px,${ly - 18}px)`; m.q.l.setAttribute('d', `M${clamp(m.x, x + 12, x + w - 12)} ${ly + 20}L${m.x} ${m.y}`); m.q.d.setAttribute('cx', m.x); m.q.d.setAttribute('cy', m.y); });
+    if (deux) col.forEach((c, side) => { let y = 100; c.forEach(m => { m.ly = Math.max(y, m.y - 6); y = m.ly + (petit ? 40 : 54); const w = m.q.w ??= m.q.e.offsetWidth, x = side ? W - gx - w : gx, ex = side ? x - 6 : x + w + 6; m.q.e.style.transform = `translate(${x}px,${m.ly - 18}px)`; traits.push([TRAIT.fil, 1.4, k, [[[ex, m.ly], [lerp(ex, m.x, .4), m.ly], [m.x, m.y]]]], [TRAIT.rond, 0, k, [m.x, m.y], 3.5]); }); });
+    else Q.sort((m, n) => m.x - n.x).forEach((m, i) => { const ly = H * .2 + (i % 2) * 48, w = m.q.w ??= m.q.e.offsetWidth, x = clamp(m.x - w / 2, 16, W - w - 16); m.q.e.style.transform = `translate(${x}px,${ly - 18}px)`; traits.push([TRAIT.fil, 1.4, k, [[[clamp(m.x, x + 12, x + w - 12), ly + 20], [m.x, m.y]]]], [TRAIT.rond, 0, k, [m.x, m.y], 3.5]); });
   }
 }
-const COTES = [['380 mm', [-190, -205, -6.7], [190, -205, -6.7], [0, -10, 0]], ['297 mm', [216, -162, -6.7], [216, 135, -6.7], [10, 0, 0]], ['82 mm', [200, 135, -6.7], [200, 135, 75.4], [10, 0, 0]]].map(([txt, p, q, n]) => { const e = document.createElement('span'); e.className = 'cote'; e.textContent = txt; layer.append(e); const l = document.createElementNS(NS, 'path'); l.setAttribute('class', 'cote'); svg.append(l); return { p, q, n, e, l }; });
+const COTES = [['380 mm', [-190, -205, -6.7], [190, -205, -6.7], [0, -10, 0]], ['297 mm', [216, -162, -6.7], [216, 135, -6.7], [10, 0, 0]], ['82 mm', [200, 135, -6.7], [200, 135, 75.4], [10, 0, 0]]].map(([txt, p, q, n]) => { const e = document.createElement('span'); e.className = 'cote'; e.textContent = txt; layer.append(e); return { p, q, n, e }; });
 function cotes(k) {
-  k = ease(clamp(k * 1.4 - .4)); if (k < .02 && COTES.cache) return; COTES.cache = k < .02; for (const c of COTES) { c.e.style.opacity = clamp(k * 3 - 2); c.e.style.visibility = c.l.style.visibility = k > .02 && vue ? 'visible' : 'hidden'; if (k < .02 || !vue) continue; const m = c.p.map((v, j) => (v + c.q[j]) / 2), at = (s, o = 0) => ecr(...c.p.map((v, j) => lerp(m[j], s ? c.q[j] : v, k) + c.n[j] * o)), A = at(0), B = at(1), f = p => p.map(v => v.toFixed(1)).join(' ');
-    c.l.setAttribute('d', `M${f(A)}L${f(B)}M${f(at(0, -.7))}L${f(at(0, .7))}M${f(at(1, -.7))}L${f(at(1, .7))}`); const w = c.w ??= c.e.offsetWidth; c.e.style.transform = `translate(${clamp((A[0] + B[0]) / 2 - w / 2, 8, W - w - 8)}px,${(A[1] + B[1]) / 2 - 15}px)`; }
+  k = ease(clamp(k * 1.4 - .4)); if (k < .02 && COTES.cache) return; COTES.cache = k < .02; for (const c of COTES) { c.e.style.opacity = clamp(k * 3 - 2); c.e.style.visibility = k > .02 && vue ? 'visible' : 'hidden'; if (k < .02 || !vue) continue; const m = c.p.map((v, j) => (v + c.q[j]) / 2), at = (s, o = 0) => ecr(...c.p.map((v, j) => lerp(m[j], s ? c.q[j] : v, k) + c.n[j] * o)), A = at(0), B = at(1);
+    traits.push([TRAIT.cote, 1.6, 1, [[A, B], [at(0, -.7), at(0, .7)], [at(1, -.7), at(1, .7)]]]); const w = c.w ??= c.e.offsetWidth; c.e.style.transform = `translate(${clamp((A[0] + B[0]) / 2 - w / 2, 8, W - w - 8)}px,${(A[1] + B[1]) / 2 - 15}px)`; }
 }
 
 // ---------- Fiche : chaque ligne éclaire sa pièce
@@ -240,27 +248,17 @@ const versPas = (f, i) => scrollTo({ top: lerp(f.a, f.b, f.pos?.[i] ?? i / (f.s.
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="#c-"]'); if (a) { e.preventDefault(); versPas(films.find(f => f.el.id === 'couches'), D.pile.findIndex(c => c[2] === a.hash.slice(3)) + 2); } const m = e.target.closest('[data-etape]'); if (m) { const f = films.find(f => f.el.id === 'fabriquer'); versPas(f, clamp((f.i ?? 0) + (m.dataset.etape === '+' ? 1 : -1), 0, f.s.length - 1)); } });
 addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || reduce) return; mx = e.clientX / W * 2 - 1; my = e.clientY / H * 2 - 1; if (cur.y < H * 2) dirty = Math.max(dirty, 3); }, { passive: true });
 
-// ---------- Arrêts : la page se pose d'elle-même là où l'image est la plus fine, dans le sens du geste
-for (const f of films) { const n = f.s.length, v = f.seuils?.at(-1), L = f.el === zone ? [0, .11, 290 / 1400, ...ETAPES.map((_, i) => v + (1 - v) * (i + .5) / ETAPES.length)] : n === 1 ? [.5] : f.s.map((_, i) => i / (n - 1)); // la moitié d'une rubrique à une seule image, sinon chaque image
-  L.forEach((u, i) => { const c = document.createElement('i'); c.className = f.el === zone && i > 3 ? 'cran libre' : 'cran'; c.style.top = `calc((100% - 100lvh) * ${u.toFixed(4)})`; f.el.append(c); }); f.crans = L; }
-const arrets = () => [...films.flatMap(f => f.crans.map(u => lerp(f.a, f.b, u))), piedY].sort((a, b) => a - b);
-let geste = false, doigts = 0, repos = 0, yAvant = scrollY, vers = 1; const touche = e => { doigts = e.touches.length; geste = true; if (!doigts) attendre(); };
-function attendre() { clearTimeout(repos); repos = setTimeout(poser, 130); }
-function poser() { if (reduce || !geste || doigts || !jeu.auto) return; geste = false; const y = scrollY, L = arrets(), j = L.findIndex(v => v > y + 3); if (j < 1 || y - L[j - 1] <= 3) return;
-  const bas = L[j - 1], haut = L[j], part = (vers > 0 ? y - bas : haut - y) / (haut - bas); scrollTo({ top: Math.round((vers > 0) === (part > .06) ? haut : bas), behavior: 'smooth' }); }
-for (const t of ['touchstart', 'touchend', 'touchcancel']) addEventListener(t, touche, { passive: true }); for (const t of ['wheel', 'keydown']) addEventListener(t, () => { geste = true; }, { passive: true });
-addEventListener('scroll', () => { const y = scrollY; if (y !== yAvant) vers = y > yAvant ? 1 : -1; yAvant = y; attendre(); }, { passive: true });
-
 // ---------- Boucle : on ne dessine que si quelque chose bouge
 measure(); addEventListener('resize', measure); new ResizeObserver(measure).observe(document.body); addEventListener('scroll', () => { dirty = 4; }, { passive: true });
-let juge = !!force, fixe = false, dernier = 0, lentes = 0, vues = 0, total = 0, avantMoy = 0, bonnes = 0;
+let juge = !!force, fixe = false, dernier = 0, lentes = 0, vues = 0, total = 0, avantMoy = 0, bonnes = 0, voulu = null, yB = -1, calmeB = 0;
 const boucle = ms => {
-  requestAnimationFrame(boucle); if (fixe) return; const y = scrollY; if (dirty <= 0 || y >= piedY) { prevT = ms / 1000; dernier = 0; return; }
+  requestAnimationFrame(boucle); if (fixe) return; const y = scrollY; if (y !== yB) { yB = y; calmeB = ms; } else if (voulu !== null && ms - calmeB > 350) { niveau = voulu; voulu = null; measure(); } // la qualité ne change jamais pendant un mouvement
+  if (dirty <= 0 || y >= piedY) { prevT = ms / 1000; dernier = 0; return; }
   if (petit && anime && y === cur.y && ms - dernier < 30) return; // à l'arrêt, la télé et l'air se contentent de 30 images par seconde
   const d = ms - dernier; if (!juge && dernier && y !== cur.y && d < 250) { total += d; if (d > 24) lentes++; if (++vues >= 40) { const moy = total / vues; // la fluidité mesurée a le dernier mot
-    if (avantMoy && moy > avantMoy * .92) { niveau--; juge = true; measure(); } // baisser n'a rien changé : on rend la qualité
-    else if (niveau < 2 && (lentes > 16 || decodage > 34)) { avantMoy = moy; bonnes = 0; niveau++; measure(); }
-    else if (lentes < 3 && ++bonnes >= 3) { if (!avantMoy && niveau && !eco && reseau === '4g' && decodage < 14) { niveau--; bonnes = 0; measure(); } else juge = true; } total = lentes = vues = 0; } }
+    if (avantMoy && moy > avantMoy * .92) { voulu = niveau - 1; juge = true; } // baisser n'a rien changé : on rend la qualité
+    else if (niveau < 2 && (lentes > 16 || decodage > 34)) { avantMoy = moy; bonnes = 0; voulu = niveau + 1; }
+    else if (lentes < 3 && ++bonnes >= 3) { if (!avantMoy && niveau && !eco && reseau === '4g' && decodage < 14) { voulu = niveau - 1; bonnes = 0; } else juge = true; } total = lentes = vues = 0; } }
   dernier = ms; dirty--; frame(ms / 1000);
 };
 requestAnimationFrame(boucle);
@@ -268,6 +266,6 @@ const pretes = async t => { fixe = snap = true; cur.y = scrollY; for (let i = 0;
 window.astra = { get video() { return video && { etat: mesuresV, demande: video.demande }; }, get niveau() { return niveau; }, get decodage() { return decodage; }, LUM, films, jeu, joue, cur, pretes, reserve, get explP() { return explP; }, get expl() { return expl; }, libre() { fixe = snap = false; dirty = 10; } };
 
 // ---------- ?mesure dans l'adresse : la fluidité réelle de chaque rubrique, pour régler le site sur un vrai téléphone
-if (new URLSearchParams(location.search).has('mesure')) { const o = document.body.appendChild(document.createElement('pre')); o.style.cssText = 'position:fixed;left:8px;right:8px;top:64px;z-index:99;margin:0;padding:8px 10px;background:#000c;color:#ffd9a0;font:11.5px/1.4 ui-monospace,monospace;border-radius:8px;pointer-events:none;white-space:pre-wrap'; const R = new Map(); let p = 0, y0 = scrollY;
+if (new URLSearchParams(location.search).has('mesure')) { const o = document.body.appendChild(document.createElement('pre')); o.style.cssText = 'position:fixed;left:8px;right:8px;top:64px;z-index:99;margin:0;padding:8px 10px;background:#000c;color:#ffd9a0;font:11.5px/1.4 ui-monospace,monospace;border-radius:8px;pointer-events:none;white-space:pre-wrap'; const R = new Map(), cumul = [0, 0, 0]; let eA = null, p = 0, y0 = scrollY;
   const f = t => { const y = scrollY, d = t - p; if (p && y !== y0 && d < 1500) { const q = films.findLast(f => f.a - H * .5 <= y)?.el.id ?? 'haut', k = y >= piedY ? 'pied' : q, r = R.get(k) ?? { n: 0, t: 0, tard: 0, pire: 0 }; r.n++; r.t += d; if (d > 25) r.tard++; r.pire = Math.max(r.pire, d); R.set(k, r); } y0 = y; p = t; requestAnimationFrame(f); }; requestAnimationFrame(f);
-  setInterval(() => { const e = mesuresV, i3 = expl?.essai.infos; video?.demande(); const L = [...R].map(([k, r]) => `${k.padEnd(10)}${String(Math.round(1000 * r.n / r.t)).padStart(4)}/s  ${String(r.tard).padStart(3)} sur ${String(r.n).padEnd(4)} pire ${Math.round(r.pire)}`); o.textContent = [`rubrique  images  en retard    ms`, ...L, video && e ? `vidéo ${e.prets}${video.fil ? ' à part' : ' page'}, retards ${e.tard}, pire ${e.trou}` : 'images séparées', `niveau ${niveau}, ${tailleV[0]} px, 3D ${i3 ? i3.px + ' px ' + i3.ratio.toFixed(2) : 'non'}`].join('\n'); }, 500); }
+  setInterval(() => { const e = mesuresV; if (e && e !== eA) { eA = e; cumul[0] += e.tard; cumul[1] = Math.max(cumul[1], e.trou); const q = +(e.ecart || '0 0 0').split(' ')[1]; if (q < 90) cumul[2] = Math.max(cumul[2], q); } const i3 = expl?.essai.infos; video?.demande(); const L = [...R].map(([k, r]) => `${k.padEnd(10)}${String(Math.round(1000 * r.n / r.t)).padStart(4)}/s  ${String(r.tard).padStart(3)} sur ${String(r.n).padEnd(4)} pire ${Math.round(r.pire)}`); o.textContent = [`rubrique  images  en retard    ms`, ...L, video && e ? `vidéo ${e.prets}${video.fil ? ' à part' : ' page'}, retards ${cumul[0]}, pire ${cumul[1]}, écart ${cumul[2]}` : 'images séparées', `niveau ${niveau}, ${tailleV[0]} px, 3D ${i3 ? i3.px + ' px ' + i3.ratio.toFixed(2) : 'non'}`].join('\n'); }, 500); }
