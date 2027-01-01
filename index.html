@@ -18,6 +18,8 @@ h1,h2{margin:0}h2{font:400 clamp(27px,2.75vw,44px)/1.12 'Krona One',Archivo,sans
 .mot svg,.fin svg{display:block}
 p{margin:0;text-wrap:pretty}a{color:inherit}
 #film,#fond{position:fixed;inset:0;width:100%;height:100lvh;z-index:0;pointer-events:none}
+#natif{position:fixed;left:0;top:0;z-index:0;pointer-events:none;transform-origin:0 0;will-change:transform}#natif:empty{display:none}#natif>*{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill}#natif video{z-index:0}#natif video.vu{z-index:1}#natif .fixe{z-index:2;opacity:0;transition:opacity .14s linear;will-change:opacity}#natif .fixe.vu{opacity:1}#natif>i{z-index:3;inset:auto 0 0;height:14%;background:linear-gradient(#0b070600,#0b0706)}
+#noir{position:fixed;inset:0;height:100lvh;z-index:3;background:#0b0706;opacity:0;transition:opacity .18s;pointer-events:none}
 #grain{position:fixed;inset:0;height:100lvh;z-index:2;pointer-events:none;opacity:.035;background:url(grain.png)}@media(min-resolution:2dppx){#grain{background-size:128px}}
 #voile{position:fixed;inset:0;height:100lvh;z-index:1;pointer-events:none;background:linear-gradient(#0b0706b0,#0b070600 110px)}
 #bas{display:none;position:fixed;left:0;right:0;top:0;height:120lvh;z-index:1;pointer-events:none;will-change:transform;transform:translate3d(0,58lvh,0);background:linear-gradient(#0b070600,#0b0706f0 18lvh)}
@@ -126,7 +128,7 @@ footer p{color:var(--texte);font-size:15px;max-width:62ch;background:#0b0706e6;p
 }
 @media(max-height:700px) and (min-aspect-ratio:1/1){.film>div{padding-top:66px;padding-bottom:20px;gap:12px}.lignes>*{padding:7px 0}}
 .sans3d #explorer{display:none}
-.sansfilm .film,.sansfilm #haut{height:auto}.sansfilm .film>div{position:relative;height:auto;opacity:1!important;visibility:visible!important;padding-block:50px;pointer-events:auto}.sansfilm .film>div>*{max-width:640px}.sansfilm .pile{display:block;position:static!important}.sansfilm .pile .pas{opacity:1;visibility:visible;transform:none;padding:0 0 36px!important}.sansfilm #haut{padding-top:56vw;background:url(d/hero.webp) center top/100% auto no-repeat}.sansfilm :is(#film,#fond,#bas,#scene,#tags,#traits,#explorer,.rail,.barre,#couches .centre){display:none}
+.sansfilm .film,.sansfilm #haut{height:auto}.sansfilm .film>div{position:relative;height:auto;opacity:1!important;visibility:visible!important;padding-block:50px;pointer-events:auto}.sansfilm .film>div>*{max-width:640px}.sansfilm .pile{display:block;position:static!important}.sansfilm .pile .pas{opacity:1;visibility:visible;transform:none;padding:0 0 36px!important}.sansfilm #haut{padding-top:56vw;background:url(d/hero.webp) center top/100% auto no-repeat}.sansfilm :is(#film,#fond,#natif,#bas,#scene,#tags,#traits,#explorer,.rail,.barre,#couches .centre){display:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -136,7 +138,7 @@ footer p{color:var(--texte);font-size:15px;max-width:62ch;background:#0b0706e6;p
 <header><a class="mot" href="#haut" aria-label="Astra, haut de page"><svg viewBox="-.02 -.02 5.72 1.04" aria-hidden="true"><use href="#mot"/></svg><i id="voyant"></i></a>
 <nav aria-label="Rubriques"><a href="#couches">Intérieur</a><a href="#coupe">Coupe</a><a href="#fiche">Fiche</a><a href="#batocera">Batocera</a><a href="#jouer">Jouer</a><a href="#fabriquer">Fabriquer</a></nav></header>
 <h1 class="cache">Astra V1</h1>
-<canvas id="fond" aria-hidden="true"></canvas><canvas id="film" aria-hidden="true"></canvas><div id="voile"></div><div id="bas"></div><canvas id="scene" aria-hidden="true"></canvas><div id="grain"></div>
+<canvas id="fond" aria-hidden="true"></canvas><div id="natif" aria-hidden="true"></div><canvas id="film" aria-hidden="true"></canvas><div id="voile"></div><div id="bas"></div><canvas id="scene" aria-hidden="true"></canvas><div id="grain"></div><div id="noir"></div>
 <div id="attente" role="progressbar" aria-label="Chargement des images"><svg viewBox="-.02 -.02 5.72 1.04" aria-hidden="true"><use href="#mot"/></svg></div>
 <svg id="traits" aria-hidden="true"></svg><div id="tags"></div><button id="interrupteur" type="button" aria-label="Bouton de la console" title="Allumer ou éteindre"></button>
 
@@ -264,7 +266,7 @@ footer p{color:var(--texte);font-size:15px;max-width:62ch;background:#0b0706e6;p
   const PIECES = [['lid_left', 'Capot', 'Deux moitiés à ailettes, tenues par dix vis cachées dessous.'], ['plank', 'Noyer', 'Une planche de 18 mm, gravée au laser, vissée par l’intérieur.'], ['cap', 'Bouton', 'Poussoir en métal, avec un petit voyant à côté.'], ['logo_face', 'Logo et lumière', 'Logo éclairé par deux LED blanches, ruban de 32 cm derrière deux bandes d’acrylique.'], ['fan', 'Ventilateur', '80 mm de côté, 15 mm d’épaisseur, 12 V.'], ['cooler', 'Refroidisseur', 'Turbine et caloducs d’origine du portable.'], ['board', 'Carte mère', 'Processeur, GTX 950M et 16 Go de mémoire.'], ['ssd', 'SSD', 'KingSpec P3 512 Go, 2,5 pouces, vissé par-dessous.'], ['regulator', '12 V', 'Régulateur du ventilateur, et ESP32-S3 pour la vitesse et les LED.'], ['ports', 'Prises', 'Plaque des ports et hub USB.'], ['tub_left', 'Bacs', 'Deux moitiés emboîtées et vissées.'], ['battery', 'Batterie', 'Celle du portable, debout derrière le noyer, avec une trappe par-dessous.']];
   $('#pieces').append(...PIECES.map(([p, n, t]) => { const b = document.createElement('button'); b.dataset.p = p; b.dataset.t = t; b.textContent = n; b.setAttribute('aria-pressed', false); return b; }));
   $('#fabriquer').addEventListener('pas', e => { $('#etape').textContent = `${e.detail + 1} / 14`; });
-  import('./film.js?v=69bda0eb').catch(e => { console.error(e); document.documentElement.classList.add('sansfilm'); });
+  import('./film.js?v=50ca1a38').catch(e => { console.error(e); document.documentElement.classList.add('sansfilm'); });
 }
 </script>
 </body>

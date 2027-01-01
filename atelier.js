@@ -31,7 +31,7 @@ const ecranL = new THREE.DirectionalLight('#dcd8ea', 0); ecranL.position.set(0, 
 // ---------- Textures et matières PBR
 const ici = u => new URL(u, import.meta.url).href, lireB = async u => { const p = await fetch(ici(u)); if (!p.ok) throw new Error(u); return p; };
 const tex = async (u, srgb, ch = 0) => { const b = await createImageBitmap(await (await lireB(u)).blob()), t = new THREE.Texture(b); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.y = -1; t.offset.y = 1; t.anisotropy = 8; t.channel = ch; t.needsUpdate = true; return t; }; // l'image arrive tête en bas : la texture est retournée
-const [data, wood, woodN, woodR, pcb, ombre, sol] = await Promise.all([lireB('console.json?v=69bda0eb').then(r => r.json()), tex('noyer.jpg', 1), tex('noyer-n.jpg', 0), tex('noyer-r.jpg', 0), tex('carte.jpg', 1), tex('ombre.jpg', 0, 1), tex('sol.jpg', 0)]);
+const [data, wood, woodN, woodR, pcb, ombre, sol] = await Promise.all([lireB('console.json?v=50ca1a38').then(r => r.json()), tex('noyer.jpg', 1), tex('noyer-n.jpg', 0), tex('noyer-r.jpg', 0), tex('carte.jpg', 1), tex('ombre.jpg', 0, 1), tex('sol.jpg', 0)]);
 for (const t of [wood, woodN, woodR, pcb, ombre, sol]) { renderer.initTexture(t); await souffle(); }
 const plan = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e3);   // plan de coupe : garde ce qui est derrière
 const U = { uCut: { value: 0 }, uPx: { value: 9 }, uMir: { value: 0 } };
